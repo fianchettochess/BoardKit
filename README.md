@@ -45,18 +45,26 @@ graph.
 | `BoardKitTestSupport` | `ReplayTransport` and `SimulatedBoard` test harness |
 | `boardkit-emulator` | macOS CLI BLE peripheral that emulates a supported board (Square Off, Chessnut Air, Chessnut Move, Pegasus, Millennium, Certabo, ChessUp) so the apps on a real phone can connect to it as if it were hardware |
 
+## Requirements
+
+| Requirement | Version / Support |
+|---|---|
+| Swift | 6.0+ (`swift-tools-version: 6.0`) |
+| Platforms | macOS 10.15.4+, iOS 13.4+, tvOS 13.4+, watchOS 6.2+, visionOS 1.0+, Linux, Android |
+| Dependencies | [ChessCore](https://github.com/fianchettochess/ChessCore) (`0.17.x`) |
+
 ## Installation
 
 Add BoardKit to your package dependencies:
 
 ```swift
-.package(url: "https://github.com/fianchettochess/BoardKit.git", .upToNextMinor(from: "0.17.0"))
+.package(url: "https://github.com/fianchettochess/BoardKit.git", .upToNextMinor(from: "0.19.0"))
 ```
 
 BoardKit is pre-1.0, and under `0.x` the minor is the breaking position — see
 [CHANGELOG.md](CHANGELOG.md). Prefer `.upToNextMinor(from:)` over `from:`:
-SwiftPM does not special-case `0.x`, so `from: "0.17.0"` spans `0.17.0 ..< 1.0.0`
-and would accept a breaking `0.18.0`.
+SwiftPM does not special-case `0.x`, so `from: "0.19.0"` spans `0.19.0 ..< 1.0.0`
+and would accept a breaking `0.20.0`.
 
 > **Versions before 0.7.0 cannot be resolved from a URL at all.** Their manifest
 > probed the filesystem for a sibling ChessCore and found SwiftPM's own
