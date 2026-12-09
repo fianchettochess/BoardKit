@@ -281,6 +281,10 @@ public struct MillenniumAdapter: BoardAdapter {
     /// Previous decoded identity array for delta computation. nil = first frame.
     private var previousIdentity: [Piece?]? = nil
 
+    /// Raw payload of the previous frame, kept so the previous identity can be
+    /// re-decoded when the orientation changes between two frames.
+    private var previousPayload: [UInt8]? = nil
+
     /// True when the board is physically rotated 180° (cable on opposite side).
     /// Detected by exact-matching the full 64-char payload against the two
     /// canonical start-position signatures (native or its 180° reversal),
@@ -480,20 +484,36 @@ public struct MillenniumAdapter: BoardAdapter {
         // [MCHESS] chess_link.py:360 — flips only on exact start-position match.
         // [SPEC RISK]: orientation trap — XOR checksum is order-independent and
         // cannot distinguish native from rotated; position signature only.
+        let wasRotated = isRotated
         updateOrientation(payload: payload)
 
-        var identity = [Piece?](repeating: nil, count: 64)
-        for k in 0..<64 {
-            let squareK = isRotated ? (63 - k) : k
-            identity[millenniumSquareToFileMajor(squareK)] = millenniumPieceByChar[payload[k]]
+        let identity = decodeIdentity(payload, rotated: isRotated)
+
+        // Orientation is only learned from a full start position, so the frames
+        // before it (a set-up in progress) were decoded in the old orientation.
+        // Re-read the previous frame in the new one: the delta then holds only
+        // what changed on the board, not a flip of every square.
+        // (Fianchetto-hdip.7)
+        if wasRotated != isRotated, let prevPayload = previousPayload {
+            previousIdentity = decodeIdentity(prevPayload, rotated: isRotated)
         }
 
         var events: [BoardEvent] = []
         events.append(.identitySnapshot(identity))
         if let prev = previousIdentity { events += millenniumDeltaEvents(prev: prev, curr: identity) }
         previousIdentity = identity
+        previousPayload = payload
         if isFirstFrame { events.append(.ready) }
         return events
+    }
+
+    private func decodeIdentity(_ payload: [UInt8], rotated: Bool) -> [Piece?] {
+        var identity = [Piece?](repeating: nil, count: 64)
+        for k in 0..<64 {
+            let squareK = rotated ? (63 - k) : k
+            identity[millenniumSquareToFileMajor(squareK)] = millenniumPieceByChar[payload[k]]
+        }
+        return identity
     }
 
     /// Detect board orientation from the full 64-char s-frame payload.
@@ -525,6 +545,7 @@ public struct MillenniumAdapter: BoardAdapter {
     public mutating func resetFraming() {
         rawBuffer = []
         previousIdentity = nil
+        previousPayload = nil
     }
 }
 
