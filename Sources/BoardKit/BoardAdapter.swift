@@ -46,6 +46,15 @@ public protocol BoardAdapter: Sendable {
     ///   return the same set at every read.
     var capabilities: BoardCapabilities { get }
 
+    /// How this board knows which piece stands on a square.
+    ///
+    /// Required, with no default, so a new adapter cannot compile without
+    /// deciding. Consumers use it to decide how far to trust
+    /// `BoardEvent.identitySnapshot` and `squareSensed(piece:)`; see
+    /// ``PieceIdentitySource``. Like ``capabilities`` it may change after the
+    /// handshake (Certabo), so read it again once the board is identified.
+    var pieceIdentitySource: PieceIdentitySource { get }
+
     /// Minimum interval, in seconds, between consecutive physical writes to
     /// this board.
     ///

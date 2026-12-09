@@ -185,6 +185,11 @@ public struct ChessnutMoveAdapter: BoardAdapter {
          .perSquareLEDs, .moveIndication, .motorised, .batteryReporting]
     }
 
+    /// The Move uses the same per-square piece codes as the Air family, read
+    /// from the board-state characteristic. (Its `.perPieceTracking` bit is a
+    /// separate, unmodelled feature.) Hardware-unverified.
+    public var pieceIdentitySource: PieceIdentitySource { .sensed }
+
     public init() {}
 
     // MARK: - feed

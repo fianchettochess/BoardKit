@@ -280,6 +280,9 @@ public struct PegasusAdapter: BoardAdapter {
         [.occupancySensing, .perSquareLEDs, .moveIndication, .batteryReporting]
     }
 
+    /// Occupancy only: the Pegasus reports which squares are occupied.
+    public var pieceIdentitySource: PieceIdentitySource { .none }
+
     public init(
         devkey: [UInt8] = PegasusAdapter.defaultDevkey,
         orientationFlipped: Bool = false

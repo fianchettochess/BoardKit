@@ -279,6 +279,10 @@ public struct ChessnutAdapter: BoardAdapter {
 
     public var capabilities: BoardCapabilities { .chessnutAirFamily }
 
+    /// The Air family reads a piece code per square from its sensors in every
+    /// board frame. Hardware-unverified (see README).
+    public var pieceIdentitySource: PieceIdentitySource { .sensed }
+
     /// Both reference clients enforce a 200 ms floor between every pair of
     /// writes to the classic Chessnut command characteristic. The transport
     /// applies this to normal commands and adapter-queued stored-game

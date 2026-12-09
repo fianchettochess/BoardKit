@@ -1,3 +1,26 @@
+/// How a board knows which piece (type and colour) stands on a square.
+///
+/// This is separate from ``BoardCapabilities/pieceIdentity``, which only says
+/// that events carry a piece. Two boards can both declare that flag and still
+/// differ in whether the piece is read from the square or inferred.
+public enum PieceIdentitySource: String, Sendable, Equatable, CaseIterable {
+    /// The hardware reads the piece on each square (per-piece RFID or
+    /// equivalent sensing). The reported piece is a measurement, so it holds
+    /// after a manual setup, a promotion or a swapped pair.
+    case sensed
+
+    /// The board senses occupancy only; the firmware tracks which piece is
+    /// where by following moves from a known start, and may report that model
+    /// (even when the adapter does not surface it as events). The piece shown can drift
+    /// after manual setup, promotions or corrections, so a consumer should use
+    /// it as a tie-break at most, never as proof.
+    case firmwareTracked
+
+    /// The adapter reports no piece identity, only occupancy. Any piece
+    /// attribution must come from the game, not the board.
+    case none
+}
+
 /// Feature flags describing a physical chess board's hardware capabilities.
 ///
 /// Each concrete `BoardAdapter` exposes a `capabilities: BoardCapabilities`

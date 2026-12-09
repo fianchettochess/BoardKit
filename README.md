@@ -120,6 +120,22 @@ fixtures, but they have not been exercised on the named target hardware.
 A capture-log contribution is the fastest way to expand a verified scope or
 move an adapter into the hardware-tested group; see the contribution flow below.
 
+### Piece identity source
+
+Every adapter declares `pieceIdentitySource`, separate from the
+`.pieceIdentity` flag, so a consumer knows how far to trust a reported piece.
+The requirement has no default: a new adapter does not compile until it decides.
+
+| Source | Meaning | Adapters |
+|---|---|---|
+| `.sensed` | The hardware reads the piece on each square. | Chessnut Air family, Chessnut Move, Certabo (RFID, once calibrated) |
+| `.firmwareTracked` | Occupancy is sensed; the piece is the firmware's own model and can drift after manual setup or promotions. Use as a tie-break at most. | Millennium (eONE and ChessLink), ChessUp |
+| `.none` | No piece identity from the board. | Square Off, DGT Pegasus, Certabo before detection/calibration, Spectrum RGB and Tabutronic Sentio |
+
+Millennium and ChessUp are classed from adapter notes and pinned protocol
+sources and are unverified on hardware. Certabo's source can change after the
+handshake, as its capabilities do.
+
 ### Per-board status notes
 
 - **Square Off Pro / Kingdom Set (GKS):** Field-proven in shipping iOS and

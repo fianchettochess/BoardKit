@@ -97,6 +97,9 @@ public struct SquareOffAdapter: BoardAdapter {
 
     public var capabilities: BoardCapabilities { .squareOff }
 
+    /// Occupancy only: field updates carry no piece.
+    public var pieceIdentitySource: PieceIdentitySource { .none }
+
     private var framer = SquareOffFramer()
 
     public init() {}

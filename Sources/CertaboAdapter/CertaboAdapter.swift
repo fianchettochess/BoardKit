@@ -656,6 +656,14 @@ public struct CertaboAdapter: BoardAdapter {
         return caps
     }
 
+    /// Sensed once an RFID board is detected and calibrated (each tag names a
+    /// piece, which is the same condition that adds `.pieceIdentity`); `.none`
+    /// before that, for uncalibrated RFID, Spectrum RGB and Tabutronic Sentio.
+    /// Like `capabilities`, read it again after the handshake.
+    public var pieceIdentitySource: PieceIdentitySource {
+        capabilities.contains(.pieceIdentity) ? .sensed : .none
+    }
+
     public init(calibration: CertaboCalibration? = nil, rotate180: Bool = false) {
         self.calibration = calibration
         self.rotate180 = rotate180

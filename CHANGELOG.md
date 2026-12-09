@@ -14,6 +14,20 @@ Published tags are never moved or re-cut.
 > **0.6.0 and earlier cannot be resolved from a URL by anyone.** If you are on
 > one of those versions, the 0.7.0 entry below is the one to read.
 
+## [0.20.0] — Unreleased
+
+Breaking only for a `BoardAdapter` conformer outside BoardKit, which must now
+declare `pieceIdentitySource`; see Added.
+
+### Added
+
+- `PieceIdentitySource` (`.sensed`, `.firmwareTracked`, `.none`) and a required
+  `BoardAdapter.pieceIdentitySource`, with no default, so a new adapter cannot
+  compile without declaring how its board knows pieces. Declared: Chessnut Air
+  family and Move `.sensed`; Millennium and ChessUp `.firmwareTracked`
+  (unverified on hardware); Square Off and Pegasus `.none`; Certabo `.sensed`
+  once an RFID board is detected and calibrated, else `.none`.
+
 ## [0.19.0] — 2026-11-13
 
 ### Changed

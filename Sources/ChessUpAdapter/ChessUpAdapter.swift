@@ -288,6 +288,16 @@ public struct ChessUpAdapter: BoardAdapter {
 
     public var capabilities: BoardCapabilities { .chessUp }
 
+    /// Firmware-tracked. The 0x67 state frame and the 0xB8 touch frame carry
+    /// piece codes, but they are the board's own game model, not a sensor
+    /// reading: 0x66 loads any FEN into it and 0x67 reports it back (see the
+    /// `.pieceIdentity` note on `BoardCapabilities.chessUp`). The adapter does
+    /// not surface them as events, so `.pieceIdentity` stays undeclared.
+    /// Conclusion drawn from the pinned protocol sources; the 0x66 FEN-load
+    /// path is unverified on hardware (README: ChessUp 2 untested list), so
+    /// this is the conservative non-`none` value.
+    public var pieceIdentitySource: PieceIdentitySource { .firmwareTracked }
+
     public init() {}
 
     /// Feed raw BLE notification bytes through the ChessUp frame parser.

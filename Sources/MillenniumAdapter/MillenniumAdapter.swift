@@ -307,6 +307,13 @@ public struct MillenniumAdapter: BoardAdapter {
         [.occupancySensing, .pieceIdentity, .moveIndication]
     }
 
+    /// Firmware-tracked. See the "eONE caveat" in the type documentation:
+    /// the board senses occupancy only and its piece characters can drift
+    /// after manual setup or promotions. Every Millennium ChessLink is treated
+    /// this way, following that note and domschl/python-mchess; this is
+    /// unverified on hardware.
+    public var pieceIdentitySource: PieceIdentitySource { .firmwareTracked }
+
     public init() {}
 
     /// Create an adapter that already knows the board is (or is not) rotated.
