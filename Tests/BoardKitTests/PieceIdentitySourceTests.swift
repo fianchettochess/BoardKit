@@ -1,7 +1,7 @@
 // PieceIdentitySource — every adapter declares how its board knows pieces.
 //
-// Gates: a consumer (FianchettoKit's EBoardIdentityTrust) derives how far to
-// trust a board's piece reports from this value. A wrong declaration, such as
+// Gates: a consumer will derive how far to trust a board's piece reports from
+// this value (the kit has not adopted it yet). A wrong declaration, such as
 // treating a firmware-tracked Millennium as sensed, would let drifted piece
 // characters be taken as proof and corrupt a recorded e-board game. The
 // protocol requirement has no default, so a new adapter cannot compile without
