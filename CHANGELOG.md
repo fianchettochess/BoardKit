@@ -14,7 +14,7 @@ Published tags are never moved or re-cut.
 > **0.6.0 and earlier cannot be resolved from a URL by anyone.** If you are on
 > one of those versions, the 0.7.0 entry below is the one to read.
 
-## [0.20.0] — Unreleased
+## [0.20.0] — 2026-12-09
 
 Breaking only for a `BoardAdapter` conformer outside BoardKit, which must now
 declare `pieceIdentitySource`; see Added.
@@ -27,6 +27,13 @@ declare `pieceIdentitySource`; see Added.
   family and Move `.sensed`; Millennium and ChessUp `.firmwareTracked`
   (unverified on hardware); Square Off and Pegasus `.none`; Certabo `.sensed`
   once an RFID board is detected and calibrated, else `.none`.
+
+### Fixed
+
+- Millennium: when a 180°-rotated start position teaches the adapter the board's
+  orientation, the completing frame now reports only the piece just placed. It
+  previously re-read the prior frame in the old orientation and reported a lift
+  or place on every occupied square.
 
 ## [0.19.0] — 2026-11-13
 
