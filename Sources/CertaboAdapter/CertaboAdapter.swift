@@ -595,6 +595,8 @@ public struct CertaboAdapter: BoardAdapter {
 
     /// Raw byte accumulator. Holds bytes arriving mid-frame.
     private var buffer: [UInt8] = []
+    /// Exposed for unit tests gating the resync buffer ceiling (`Fianchetto-fi00h`).
+    var bufferedByteCountForTesting: Int { buffer.count + frameAccumulator.count }
 
     /// Frame accumulator for cer2nut-style wrapped RFID frames.
     ///
@@ -774,14 +776,19 @@ public struct CertaboAdapter: BoardAdapter {
                 // else: keep accumulating — the bare LF was an interior wrap.
             }
         }
-        // Resync guard: prevent unbounded growth on a garbage stream.
+        // Resync guard: prevent unbounded growth on a garbage stream (Fianchetto-fi00h).
+        // A ':'-prefixed stream with no LF used to find ':' at index 0 and remove 0 bytes,
+        // letting `buffer` grow without bound. Keep only the trailing candidate starting
+        // at a strictly later ':' if it fits within the 4096-byte budget; otherwise drop all.
         if buffer.count + frameAccumulator.count > 4096 {
-            if let colonIdx = buffer.firstIndex(of: 0x3A) {
+            frameAccumulator.removeAll()
+            if let colonIdx = buffer.lastIndex(of: 0x3A),
+               colonIdx > 0,
+               buffer.count - colonIdx <= 4096 {
                 buffer.removeFirst(colonIdx)
             } else {
                 buffer.removeAll()
             }
-            frameAccumulator.removeAll()
         }
         return events
     }

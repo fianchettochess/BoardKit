@@ -1326,3 +1326,21 @@ private func certaboLearnReportsUnusableTags(_ c: LearnReportCase) {
     let tag = c.overrides.values.first
     #expect(report.calibration.entries.first { $0.tag == tag }?.piece == c.storedPiece)
 }
+
+/// Gates Fianchetto-fi00h: a ':'-prefixed stream over 4096 bytes with no LF
+/// must not let `CertaboAdapter`'s buffer grow without bound, and the adapter
+/// must still parse a valid frame afterward.
+@Test(arguments: [
+    Data(":".utf8) + Data(repeating: UInt8(ascii: "0"), count: 8192),
+    Data(":".utf8) + Data(repeating: UInt8(ascii: "1"), count: 4096) + Data(":0 0".utf8),
+    Data(repeating: UInt8(ascii: "x"), count: 5000),
+])
+func certaboFramerResyncBoundsBufferWithoutLF(_ garbage: Data) {
+    var adapter = CertaboAdapter()
+    _ = adapter.feed(bytes: garbage)
+    #expect(adapter.bufferedByteCountForTesting <= 4096)
+    // A line break flushes any retained partial candidate; the next valid frame parses cleanly.
+    let validFrame = Data("\r\n:255 255 0 0 0 0 255 255\r\n".utf8)
+    let events = adapter.feed(bytes: validFrame)
+    #expect(events.contains { if case .occupancySnapshot = $0 { return true }; return false })
+}
