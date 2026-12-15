@@ -511,7 +511,7 @@ public struct PegasusAdapter: BoardAdapter {
             let raw = frame[3 + i]
             let pi = orientationFlipped ? (63 - i) : i
             let (file, rankIdx) = PegasusAdapter.squareComponents(protocolIndex: pi)
-            occupancy[file * 8 + rankIdx] = (raw != 0x00)
+            occupancy[ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rankIdx))] = (raw != 0x00)
         }
 
         var events: [BoardEvent] = []
@@ -522,7 +522,7 @@ public struct PegasusAdapter: BoardAdapter {
             let fileChars = Array("abcdefgh")
             for file in 0..<8 {
                 for rankIdx in 0..<8 {
-                    let idx = file * 8 + rankIdx
+                    let idx = ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rankIdx))
                     let was = prev[idx]
                     let now = occupancy[idx]
                     if !was && now {
@@ -570,7 +570,7 @@ public struct PegasusAdapter: BoardAdapter {
             return [.raw(Data(frame))]
         }
         let (file, rankIdx) = PegasusAdapter.squareComponents(protocolIndex: pi)
-        let fileMajor = file * 8 + rankIdx
+        let fileMajor = ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rankIdx))
         let fileChar  = Character(UnicodeScalar(UInt8(97 + file)))
         let sq        = "\(fileChar)\(rankIdx + 1)"
 
@@ -691,7 +691,7 @@ public struct PegasusAdapter: BoardAdapter {
         frame[2] = 0x43              // lenLo: totalLen 67 & 0x7F = 67
         for i in 0..<64 {
             let (file, rankIdx) = squareComponents(protocolIndex: i)
-            let fileMajor = file * 8 + rankIdx
+            let fileMajor = ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rankIdx))
             frame[3 + i] = occupancy[fileMajor] ? 0x01 : 0x00
         }
         return Data(frame)

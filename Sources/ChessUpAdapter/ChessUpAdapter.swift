@@ -685,7 +685,7 @@ public struct ChessUpAdapter: BoardAdapter {
         bytes[1] = 0xFD
         for file in 0..<8 {
             for rank in 0..<8 {   // rank: 0-indexed (0=rank1, 7=rank8)
-                guard occupied[file * 8 + rank] else { continue }
+                guard occupied[ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rank))] else { continue }
                 let byteIdx = 7 - rank   // payload[7-rank] encodes that rank
                 bytes[2 + byteIdx] |= (1 << file)
             }
@@ -806,7 +806,7 @@ public struct ChessUpAdapter: BoardAdapter {
         var occ = [Bool](repeating: false, count: 64)
         for canonIdx in 0..<64 {
             let code = frame[1 + canonIdx]
-            let fileMajor = (canonIdx % 8) * 8 + (canonIdx / 8)
+            let fileMajor = ChessBoardGeometry.fileMajorIndex(Square(file: canonIdx % 8, rank: canonIdx / 8))
             occ[fileMajor] = code != 0x40
         }
 
@@ -876,7 +876,7 @@ public struct ChessUpAdapter: BoardAdapter {
             for rank in 0..<8 {   // rank: 0-indexed (0=rank1, 7=rank8)
                 let byteIdx = 7 - rank           // payload[7-rank] = that rank's byte
                 let bit = (frame[2 + byteIdx] >> file) & 1
-                occ[file * 8 + rank] = bit != 0
+                occ[ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rank))] = bit != 0
             }
         }
         return [.occupancySnapshot(occ)]

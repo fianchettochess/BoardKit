@@ -201,17 +201,7 @@ public actor SimulatedBoard {
 
     /// Convert a Position to a file-major `[Piece?]` array (a1=0…h8=63).
     private func fileMajorArray(from position: Position) -> [Piece?] {
-        // Position.board is rank-major (index = rank * 8 + file).
-        // File-major index = file * 8 + rank.
-        var out = [Piece?](repeating: nil, count: 64)
-        for file in 0..<8 {
-            for rank in 0..<8 {
-                let rankMajor = rank * 8 + file     // Position.board index
-                let fileMajor = file * 8 + rank     // BoardEvent array index
-                out[fileMajor] = position.board[rankMajor]
-            }
-        }
-        return out
+        ChessBoardGeometry.fileMajorPieces(of: position)
     }
 }
 

@@ -61,12 +61,8 @@ public struct CertaboPersonality: BoardPersonality {
         self.advertisedName = advertisedName
         self.calibration = calibration
         let position = Position.initial()
-        var fm = [Piece?](repeating: nil, count: 64)
-        for file in 0..<8 {
-            for rank in 0..<8 { fm[file * 8 + rank] = position.board[rank * 8 + file] }
-        }
-        self.identity = fm
-        self.occupancy = fm.map { $0 != nil }
+        self.identity = ChessBoardGeometry.fileMajorPieces(of: position)
+        self.occupancy = identity.map { $0 != nil }
     }
 
     // MARK: - BoardPersonality
@@ -170,7 +166,7 @@ public struct CertaboPersonality: BoardPersonality {
         var masks = [UInt8](repeating: 0, count: 8)
         for k in 0..<8 {
             let rank0 = 7 - k
-            for file in 0..<8 where occupancy[file * 8 + rank0] {
+            for file in 0..<8 where occupancy[ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rank0))] {
                 masks[k] |= UInt8(1 << (7 - file))
             }
         }
@@ -250,7 +246,7 @@ public struct CertaboPersonality: BoardPersonality {
 
     private mutating func applySquareSensed(square: String, isLift: Bool, piece: Piece?) {
         guard let sq = Square(algebraic: square) else { return }
-        let fm = sq.file * 8 + sq.rank
+        let fm = ChessBoardGeometry.fileMajorIndex(sq)
         identity[fm]  = isLift ? nil : piece
         occupancy[fm] = !isLift
     }

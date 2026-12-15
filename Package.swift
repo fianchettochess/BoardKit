@@ -116,8 +116,6 @@ let package = Package(
         // Versioned remote dependency; use SwiftPM edit mode for a local
         // ChessCore checkout during coordinated development.
         chessCoreDependency,
-        // DocC for documentation generation only.
-        .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.0.0"),
     ],
     targets: [
         // ── Core seam + board-agnostic kernels ────────────────────────────────

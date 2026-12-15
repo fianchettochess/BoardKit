@@ -1,9 +1,50 @@
 import Testing
 import BoardKit
+import ChessCore
 
 /// Covers `ChessBoardGeometry` — the pure square-geometry helpers shared
 /// between physical board sessions.
 struct ChessBoardGeometryTests {
+
+    // MARK: - File-major helpers
+    //
+    // Inline `file * 8 + rank` arithmetic is kept in these tests on purpose: it
+    // is the independent oracle for the geometry under test, so it must not go
+    // through the helpers it checks.
+
+    /// Gates the file-major layout every adapter, emulator and kit snapshot
+    /// shares. A silent swap to rank-major would mirror every board across the
+    /// diagonal: moves would be read on the wrong squares. Literal anchors, not
+    /// a round trip, so a consistent change to both directions still fails.
+    @Test func fileMajorIndexLiteralAnchors() {
+        #expect(ChessBoardGeometry.fileMajorIndex(Square(file: 0, rank: 0)) == 0)   // a1
+        #expect(ChessBoardGeometry.fileMajorIndex(Square(file: 0, rank: 7)) == 7)   // a8
+        #expect(ChessBoardGeometry.fileMajorIndex(Square(file: 1, rank: 0)) == 8)   // b1
+        #expect(ChessBoardGeometry.fileMajorIndex(Square(file: 7, rank: 7)) == 63)  // h8
+        #expect(ChessBoardGeometry.square(atFileMajor: 8) == Square(file: 1, rank: 0))
+        #expect(ChessBoardGeometry.square(atFileMajor: -1) == nil)
+        #expect(ChessBoardGeometry.square(atFileMajor: 64) == nil)
+        for index in 0..<64 {
+            let square = ChessBoardGeometry.square(atFileMajor: index)
+            #expect(square.map(ChessBoardGeometry.fileMajorIndex) == index)
+        }
+    }
+
+    /// Gates the rank-major `Position.board` to file-major conversion that every
+    /// occupancy and identity snapshot is built from. A transposed or
+    /// off-by-one conversion would report pieces on the wrong squares, so the
+    /// app would show phantom mismatches or accept wrong boards as in sync.
+    @Test func fileMajorPiecesOfInitialPosition() {
+        let pieces = ChessBoardGeometry.fileMajorPieces(of: Position.initial())
+        #expect(pieces.count == 64)
+        // Ranks 1, 2, 7, 8 of every file occupied: index % 8 in {0, 1, 6, 7}.
+        for index in 0..<64 {
+            #expect((pieces[index] != nil) == [0, 1, 6, 7].contains(index % 8))
+        }
+        #expect(pieces[0]?.type == .rook)        // a1
+        #expect(pieces[4 * 8]?.type == .king)    // e1
+        #expect(pieces[4 * 8 + 7]?.type == .king) // e8
+    }
 
     // MARK: - flippedSquare
 

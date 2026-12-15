@@ -20,13 +20,10 @@ private func firstIdentitySnapshot(from events: [BoardEvent]) -> [Piece?]? {
     return nil
 }
 
-/// File-major index: file * 8 + rank (0-indexed).
-private func fileMajorIndex(file: Int, rank: Int) -> Int { file * 8 + rank }
-
 /// Piece at an algebraic square in a file-major identity array.
 private func piece(at algebraic: String, in identity: [Piece?]) -> Piece? {
     guard let sq = Square(algebraic: algebraic) else { return nil }
-    return identity[fileMajorIndex(file: sq.file, rank: sq.rank)]
+    return identity[ChessBoardGeometry.fileMajorIndex(sq)]
 }
 
 // MARK: - G1: Initial position (decode)

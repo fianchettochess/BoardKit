@@ -171,13 +171,7 @@ public enum ChessnutStoredGameDecoder {
     /// 64-element file-major identity array (index = file*8+rank) — the layout
     /// board snapshots use. Mirrors `ChessnutPersonality`'s seeding.
     static func fileMajorIdentity(of position: Position) -> [Piece?] {
-        var identity = [Piece?](repeating: nil, count: 64)
-        for file in 0..<8 {
-            for rank in 0..<8 {
-                identity[file * 8 + rank] = position.board[rank * 8 + file]
-            }
-        }
-        return identity
+        ChessBoardGeometry.fileMajorPieces(of: position)
     }
 
     /// Remove runs of identical adjacent snapshots, keeping the first of each

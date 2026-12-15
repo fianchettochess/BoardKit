@@ -47,11 +47,7 @@ public struct MillenniumPersonality: BoardPersonality {
     public init(advertisedName: String = MillenniumGATT.advertisedName) {
         self.advertisedName = advertisedName
         let position = Position.initial()
-        var fm = [Piece?](repeating: nil, count: 64)
-        for file in 0..<8 {
-            for rank in 0..<8 { fm[file * 8 + rank] = position.board[rank * 8 + file] }
-        }
-        self.identity = fm
+        self.identity = ChessBoardGeometry.fileMajorPieces(of: position)
     }
 
     // MARK: - BoardPersonality
@@ -197,7 +193,7 @@ public struct MillenniumPersonality: BoardPersonality {
 
     private mutating func applySquareSensed(square: String, isLift: Bool, piece: Piece?) {
         guard let sq = Square(algebraic: square) else { return }
-        let fm = sq.file * 8 + sq.rank
+        let fm = ChessBoardGeometry.fileMajorIndex(sq)
         identity[fm] = isLift ? nil : piece
     }
 

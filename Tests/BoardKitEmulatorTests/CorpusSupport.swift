@@ -138,8 +138,7 @@ func runGate(events: [ChaosMoveEvent], corpusCase: CorpusCase) -> GateRun {
 
 /// File-major index (a1=0…h8=63) for an algebraic square.
 func fileMajorIndex(_ square: String) -> Int? {
-    guard let sq = Square(algebraic: square) else { return nil }
-    return sq.file * 8 + sq.rank
+    ChessBoardGeometry.boardOccupancyIndex(for: square)
 }
 
 /// Extract (square, isLift, piece) tuples from a BoardEvent list.

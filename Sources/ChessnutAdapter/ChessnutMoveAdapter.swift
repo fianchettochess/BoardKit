@@ -584,8 +584,8 @@ public struct ChessnutMoveAdapter: BoardAdapter {
               fromSq != toSq
         else { return nil }
 
-        let fromIdx = fromSq.file * 8 + fromSq.rank   // file-major
-        let toIdx   = toSq.file   * 8 + toSq.rank
+        let fromIdx = ChessBoardGeometry.fileMajorIndex(fromSq)
+        let toIdx   = ChessBoardGeometry.fileMajorIndex(toSq)
         guard let movingPiece = identity[fromIdx] else { return nil }
 
         // A stale identity snapshot must never make the motor overwrite one of
@@ -634,14 +634,14 @@ public struct ChessnutMoveAdapter: BoardAdapter {
             let homeRank = movingPiece.color == .white ? 0 : 7
             let isKingside          = toSq.file > fromSq.file
             let (rookFrom, rookTo)  = isKingside ? (7, 5) : (0, 3)
-            let rookFromIdx = rookFrom * 8 + rank
-            let rookToIdx = rookTo * 8 + rank
+            let rookFromIdx = ChessBoardGeometry.fileMajorIndex(Square(file: rookFrom, rank: rank))
+            let rookToIdx = ChessBoardGeometry.fileMajorIndex(Square(file: rookTo, rank: rank))
             let pathFiles = isKingside ? [5, 6] : [1, 2, 3]
             guard fromSq.file == 4,
                   rank == homeRank,
                   toSq.rank == homeRank,
                   (toSq.file == 2 || toSq.file == 6),
-                  pathFiles.allSatisfy({ identity[$0 * 8 + rank] == nil }),
+                  pathFiles.allSatisfy({ identity[ChessBoardGeometry.fileMajorIndex(Square(file: $0, rank: rank))] == nil }),
                   let rook = identity[rookFromIdx],
                   rook == Piece(type: .rook, color: movingPiece.color),
                   identity[rookToIdx] == nil
@@ -658,7 +658,7 @@ public struct ChessnutMoveAdapter: BoardAdapter {
            fromSq.file != toSq.file,
            identity[toIdx] == nil
         {
-            let capturedIdx = toSq.file * 8 + fromSq.rank
+            let capturedIdx = ChessBoardGeometry.fileMajorIndex(Square(file: toSq.file, rank: fromSq.rank))
             let expectedRankDelta = movingPiece.color == .white ? 1 : -1
             let expectedFromRank = movingPiece.color == .white ? 4 : 3
             // A pawn captures exactly one file over. Without this check a

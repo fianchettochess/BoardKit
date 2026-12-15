@@ -94,9 +94,9 @@ public enum BoardDiffResolver {
         var wander = 0
         for uci in resolution.moves {
             guard let move = UCIParser.uciToMove(uci, in: pos) else { return 999 }
-            let fromIndex = move.from.file * 8 + move.from.rank          // file-major (board layout)
-            let toIndex = move.to.file * 8 + move.to.rank
-            let capturing = pos.board[move.to.rank * 8 + move.to.file] != nil || move.isEnPassant
+            let fromIndex = ChessBoardGeometry.fileMajorIndex(move.from)
+            let toIndex = ChessBoardGeometry.fileMajorIndex(move.to)
+            let capturing = pos[move.to] != nil || move.isEnPassant
             if !changed.contains(fromIndex) { wander += 1 }             // left an unchanged square
             if !changed.contains(toIndex) && !capturing { wander += 1 } // landed off-diff, no capture
             MoveGenerator.applyMoveUnchecked(&pos, move)
@@ -108,15 +108,7 @@ public enum BoardDiffResolver {
 
     /// Convert a Position into the same file-major 64-element [Bool] the board reports.
     public static func occupancyArray(for position: Position) -> [Bool] {
-        var out = [Bool](repeating: false, count: 64)
-        for file in 0..<8 {
-            for rank in 0..<8 {
-                let appIndex = rank * 8 + file       // Position's rank-major layout
-                let boardIndex = file * 8 + rank     // board's file-major layout
-                out[boardIndex] = position.board[appIndex] != nil
-            }
-        }
-        return out
+        ChessBoardGeometry.fileMajorPieces(of: position).map { $0 != nil }
     }
 
     /// 64-character "0"/"1" string suitable as a fast equality key.

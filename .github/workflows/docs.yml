@@ -1,0 +1,46 @@
+name: BoardKit — API docs build
+
+# Builds the DocC archives. Package.swift deliberately does not declare
+# swift-docc-plugin (every consumer resolve would inherit its dependency
+# chain), so this job appends it to the runner's throwaway checkout. The
+# manifest's dependency list is not a literal array, so `swift package
+# add-dependency` cannot edit it; appending a statement works instead.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'Sources/**'
+      - 'Package.swift'
+      - '.spi.yml'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docc:
+    name: BoardKit — DocC build (Linux, Swift latest)
+    runs-on: ubuntu-latest
+    container: swift:latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Add the docs plugin (temporary, not committed)
+        run: >
+          printf '\npackage.dependencies.append(.package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.0.0"))\n'
+          >> Package.swift
+      - name: Build documentation for every .spi.yml target
+        run: |
+          set -e
+          mkdir -p docs-out
+          for target in $(sed -n 's/^ *- \([A-Za-z]*\)$/\1/p' .spi.yml); do
+            swift package --allow-writing-to-directory ./docs-out \
+              generate-documentation --target "$target" --output-path "./docs-out/$target"
+          done

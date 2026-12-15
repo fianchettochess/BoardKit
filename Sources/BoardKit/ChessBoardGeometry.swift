@@ -31,16 +31,31 @@ public enum ChessBoardGeometry {
     /// Convert a square like "e4" to the board's file-major occupancy index
     /// (a1=0, a2=1, …, a8=7, b1=8, … h8=63). Nil for malformed input.
     public static func boardOccupancyIndex(for square: String) -> Int? {
-        let chars = Array(square)
-        guard chars.count == 2,
-              let fileScalar = chars[0].asciiValue,
-              let rankScalar = chars[1].asciiValue,
-              let aScalar = Character("a").asciiValue,
-              let oneScalar = Character("1").asciiValue else { return nil }
-        let file = Int(fileScalar) - Int(aScalar)
-        let rank = Int(rankScalar) - Int(oneScalar)
-        guard (0..<8).contains(file), (0..<8).contains(rank) else { return nil }
-        return file * 8 + rank
+        // `Square(algebraic:)` accepts any Unicode digit as a rank, so keep the
+        // ASCII-only guard here.
+        guard square.allSatisfy(\.isASCII),
+              let parsed = Square(algebraic: square) else { return nil }
+        return fileMajorIndex(parsed)
+    }
+
+    /// File-major occupancy index of a square (a1=0, a2=1, …, a8=7, b1=8, … h8=63).
+    /// The single owner of `file * 8 + rank`; `square` must be on the board.
+    public static func fileMajorIndex(_ square: Square) -> Int {
+        square.file * 8 + square.rank
+    }
+
+    /// Inverse of `fileMajorIndex(_:)`. Nil outside 0..<64.
+    public static func square(atFileMajor index: Int) -> Square? {
+        guard (0..<64).contains(index) else { return nil }
+        return Square(file: index / 8, rank: index % 8)
+    }
+
+    /// `position`'s pieces in the board's file-major order (a1=0…h8=63), the
+    /// layout `BoardEvent` snapshots use. `Position.board` itself is rank-major.
+    public static func fileMajorPieces(of position: Position) -> [Piece?] {
+        (0..<64).map { index in
+            square(atFileMajor: index).flatMap { position[$0] }
+        }
     }
 
     /// Square names (a1..h8) whose occupancy disagrees between the expected
@@ -49,17 +64,10 @@ public enum ChessBoardGeometry {
     public static func mismatchedSquares(position: Position, boardOccupancy: [Bool]) -> [String] {
         guard boardOccupancy.count == 64 else { return [] }
         let files = Array("abcdefgh")
+        let pieces = fileMajorPieces(of: position)
         var out: [String] = []
-        for file in 0..<8 {
-            for rank in 0..<8 {
-                // Position stores [Piece?] in rank-major order: index = rank * 8 + file.
-                let appHasPiece = (position.board[rank * 8 + file] != nil)
-                // Board reports occupancy in file-major order: index = file * 8 + rank.
-                let boardHasPiece = boardOccupancy[file * 8 + rank]
-                if appHasPiece != boardHasPiece {
-                    out.append("\(files[file])\(rank + 1)")
-                }
-            }
+        for index in 0..<64 where (pieces[index] != nil) != boardOccupancy[index] {
+            out.append("\(files[index / 8])\(index % 8 + 1)")
         }
         return out
     }

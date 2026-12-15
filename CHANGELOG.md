@@ -14,6 +14,21 @@ Published tags are never moved or re-cut.
 > **0.6.0 and earlier cannot be resolved from a URL by anyone.** If you are on
 > one of those versions, the 0.7.0 entry below is the one to read.
 
+## [Unreleased]
+
+### Added
+
+- `ChessBoardGeometry.fileMajorIndex(_:)`, `ChessBoardGeometry.square(atFileMajor:)`
+  and `ChessBoardGeometry.fileMajorPieces(of:)`: the single owner of the
+  file-major layout (`file * 8 + rank`, a1=0 … h8=63). Adapters, emulator
+  personalities and kernels now use them instead of inline arithmetic.
+
+### Changed
+
+- `swift-docc-plugin` is no longer a manifest dependency, so it is no longer
+  resolved by consumers. The docs workflow appends it to a throwaway checkout
+  and builds every target listed in `.spi.yml`.
+
 ## [0.20.0] — 2026-12-09
 
 Breaking only for a `BoardAdapter` conformer outside BoardKit, which must now

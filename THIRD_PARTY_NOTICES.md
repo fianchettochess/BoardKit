@@ -70,10 +70,11 @@ source file from the GPL-licensed extension is redistributed by BoardKit.
 
 ## Documentation tooling
 
-[Swift-DocC Plugin](https://github.com/swiftlang/swift-docc-plugin) is an
-independent, build-time documentation dependency licensed under the Apache
-License 2.0. It is not linked into BoardKit library products; its upstream
-license and notices apply separately.
+The documentation workflow temporarily adds
+[Swift-DocC Plugin](https://github.com/swiftlang/swift-docc-plugin), licensed
+under the Apache License 2.0, to a throwaway checkout at build time. It is not
+a dependency of the package manifest, is not linked into BoardKit library
+products, and its upstream license and notices apply separately.
 
 Other protocol references, including GPL-licensed, proprietary, and unlicensed
 sources, are identified in the README and individual adapter source headers.
