@@ -75,10 +75,10 @@ public struct SquareOffPersonality: BoardPersonality {
         switch event {
         case .squareSensed(let square, let isLift, _):
             // Update the mirror, then emit the field-update frame.
-            if let index = ChessBoardGeometry.boardOccupancyIndex(for: square.lowercased()) {
-                occupancy[index] = !isLift
+            if square.isValid {
+                occupancy[ChessBoardGeometry.fileMajorIndex(square)] = !isLift
             }
-            let message = SquareOffMessage(code: "0", body: square.lowercased() + (isLift ? "u" : "d"))
+            let message = SquareOffMessage(code: "0", body: square.algebraic + (isLift ? "u" : "d"))
             return [txFrame(message)]
 
         case .occupancySnapshot(let snapshot):

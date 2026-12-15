@@ -268,11 +268,10 @@ public struct PegasusAdapter: BoardAdapter {
     /// [DD `_handleInputStream`]
     private var buffer: [UInt8] = []
 
-    /// Previous occupancy snapshot in file-major layout (`[Bool]`, a1=0…h8=63),
-    /// used to compute per-square lift/place deltas on each new board dump.
-    /// `nil` until the first board dump is decoded — re-arming to `nil` via
-    /// `resetFraming()` causes the next board dump to re-emit `.ready`.
-    private var previousOccupancy: [Bool]? = nil
+    /// The previous board dump (amended by field updates), its lift/place
+    /// deltas and first-dump `.ready`. `resetFraming()` resets it, so the
+    /// next board dump re-emits `.ready`.
+    private var tracker = SnapshotTracker()
 
     // MARK: - BoardAdapter conformance
 
@@ -361,7 +360,7 @@ public struct PegasusAdapter: BoardAdapter {
             return Data([Cmd.boardDump])
         case .indicateSquares(let squares, _):
             // Style is advisory; Pegasus has one LED colour per square. [BoardCommand doc]
-            return encodeLED(squares: squares)
+            return encodeLED(squares: squares.map(\.algebraic))
         case .executeMove:
             // Not motorised — return nil for silent transport skip. [BoardAdapter doc]
             return nil
@@ -437,13 +436,13 @@ public struct PegasusAdapter: BoardAdapter {
     ///   corrupt the parser's frame alignment on the first post-reconnect
     ///   notification (board dumps span multiple ATT MTU packets).
     ///
-    /// - `previousOccupancy`: re-arming this to `nil` re-triggers the
+    /// - `tracker`: resetting it re-triggers the
     ///   first-snapshot `.ready` emission after the board dump arrives,
     ///   giving the session a clean "reconnected and ready" signal without
     ///   needing to recreate the adapter.
     public mutating func resetFraming() {
         buffer = []
-        previousOccupancy = nil
+        tracker.reset()
     }
 
     // MARK: - Devkey frame helper
@@ -496,15 +495,14 @@ public struct PegasusAdapter: BoardAdapter {
     ///
     /// Emits:
     /// - `.occupancySnapshot([Bool])` — file-major array (a1=0…h8=63)
-    /// - `.squareSensed` deltas vs the previous snapshot (squares that changed)
+    /// - `.squareSensed` deltas vs the previous snapshot: every lift, then every
+    ///   place, each in file-major order (`BoardSnapshot.deltas(from:to:)`)
     /// - `.ready` — emitted exactly once on the first board dump per connect cycle
     private mutating func processBoardDump(_ frame: [UInt8]) -> [BoardEvent] {
         let payloadLen = frame.count - 3
         guard frame[0] == MsgId.boardDump, payloadLen >= 64 else {
             return [.raw(Data(frame))]
         }
-        let isFirst = (previousOccupancy == nil)
-
         // Build file-major occupancy array (a1=0…h8=63).
         var occupancy = [Bool](repeating: false, count: 64)
         for i in 0..<64 {
@@ -514,34 +512,9 @@ public struct PegasusAdapter: BoardAdapter {
             occupancy[ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rankIdx))] = (raw != 0x00)
         }
 
-        var events: [BoardEvent] = []
-        events.append(.occupancySnapshot(occupancy))
-
-        // Emit squareSensed deltas vs the previous snapshot.
-        if let prev = previousOccupancy {
-            let fileChars = Array("abcdefgh")
-            for file in 0..<8 {
-                for rankIdx in 0..<8 {
-                    let idx = ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rankIdx))
-                    let was = prev[idx]
-                    let now = occupancy[idx]
-                    if !was && now {
-                        let sq = "\(fileChars[file])\(rankIdx + 1)"
-                        events.append(.squareSensed(square: sq, isLift: false, piece: nil))
-                    } else if was && !now {
-                        let sq = "\(fileChars[file])\(rankIdx + 1)"
-                        events.append(.squareSensed(square: sq, isLift: true, piece: nil))
-                    }
-                }
-            }
-        }
-        previousOccupancy = occupancy
-
-        // Emit .ready exactly once per connect cycle (first board dump). [ChessnutAdapter pattern]
-        if isFirst {
-            events.append(.ready)
-        }
-        return events
+        // Snapshot, deltas vs the previous snapshot, and `.ready` exactly once
+        // per connect cycle (first board dump).
+        return tracker.update(to: BoardSnapshot(occupancy: occupancy))
     }
 
     /// Decode a field-update frame (`0x8E`, 2 payload bytes) into a
@@ -554,8 +527,8 @@ public struct PegasusAdapter: BoardAdapter {
     /// One physical move = ≥2 frames (lift + place; a capture adds a lift).
     /// [DD FieldUpdateAnswer; PY sends (idx,0) for lift event 0x40, (idx,1) for place event 0x41]
     ///
-    /// Also updates `previousOccupancy` so a subsequent board dump delta
-    /// calculation sees consistent state.
+    /// Also amends the tracker's previous snapshot so a subsequent board dump
+    /// delta calculation sees consistent state.
     private mutating func processFieldUpdate(_ frame: [UInt8]) -> [BoardEvent] {
         let payloadLen = frame.count - 3
         guard frame[0] == MsgId.fieldUpdate, payloadLen >= 2 else {
@@ -570,16 +543,15 @@ public struct PegasusAdapter: BoardAdapter {
             return [.raw(Data(frame))]
         }
         let (file, rankIdx) = PegasusAdapter.squareComponents(protocolIndex: pi)
-        let fileMajor = ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rankIdx))
-        let fileChar  = Character(UnicodeScalar(UInt8(97 + file)))
-        let sq        = "\(fileChar)\(rankIdx + 1)"
+        let square = Square(file: file, rank: rankIdx)
 
-        // Keep previousOccupancy consistent with field updates. [delta accuracy]
-        if previousOccupancy != nil {
-            previousOccupancy![fileMajor] = isOccupied
+        // Keep the previous snapshot consistent with field updates. [delta accuracy]
+        if var previous = tracker.previous {
+            previous.setOccupied(square, isOccupied)
+            tracker.replacePrevious(previous)
         }
 
-        return [.squareSensed(square: sq, isLift: !isOccupied, piece: nil)]
+        return [.squareSensed(square: square, isLift: !isOccupied, piece: nil)]
     }
 
     /// Decode a battery-status frame (`0xA0`).

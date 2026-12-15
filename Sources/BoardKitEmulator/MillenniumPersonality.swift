@@ -67,7 +67,7 @@ public struct MillenniumPersonality: BoardPersonality {
     public mutating func frames(for event: BoardEvent) -> [PersonalityFrame] {
         switch event {
         case .squareSensed(let square, let isLift, let piece):
-            applySquareSensed(square: square, isLift: isLift, piece: piece)
+            applySquareSensed(square: square.algebraic, isLift: isLift, piece: piece)
             return [sFrame()]
         case .identitySnapshot(let snapshot):
             if snapshot.count == 64 { identity = snapshot }

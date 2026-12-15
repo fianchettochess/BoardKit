@@ -365,7 +365,7 @@ private let pegasusSimpleMoves = ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6"
     for corpusCase in cases {
         let perturbation = engine.perturb(corpusCase.context, rng: &rng)
         for event in perturbation.events {
-            _ = personality.frames(for: .squareSensed(square: event.square,
+            _ = personality.frames(for: .squareSensed(square: sqr(event.square),
                                                       isLift: event.isLift,
                                                       piece: event.piece))
         }
@@ -548,7 +548,7 @@ func makeTestCalibration() -> CertaboCalibration {
     for corpusCase in cases {
         let perturbation = engine.perturb(corpusCase.context, rng: &rng)
         for event in perturbation.events {
-            _ = personality.frames(for: .squareSensed(square: event.square,
+            _ = personality.frames(for: .squareSensed(square: sqr(event.square),
                                                       isLift: event.isLift, piece: nil))
         }
         var after = corpusCase.positionBefore
@@ -571,7 +571,7 @@ func makeTestCalibration() -> CertaboCalibration {
     for corpusCase in cases {
         let perturbation = engine.perturb(corpusCase.context, rng: &rng)
         for event in perturbation.events {
-            _ = personality.frames(for: .squareSensed(square: event.square,
+            _ = personality.frames(for: .squareSensed(square: sqr(event.square),
                                                       isLift: event.isLift, piece: nil))
         }
         var after = corpusCase.positionBefore
@@ -595,7 +595,7 @@ func makeTestCalibration() -> CertaboCalibration {
     for corpusCase in cases {
         let perturbation = engine.perturb(corpusCase.context, rng: &rng)
         for event in perturbation.events {
-            _ = personality.frames(for: .squareSensed(square: event.square,
+            _ = personality.frames(for: .squareSensed(square: sqr(event.square),
                                                       isLift: event.isLift,
                                                       piece: event.piece))
         }
@@ -618,7 +618,7 @@ func makeTestCalibration() -> CertaboCalibration {
     for corpusCase in cases {
         let perturbation = engine.perturb(corpusCase.context, rng: &rng)
         for event in perturbation.events {
-            _ = personality.frames(for: .squareSensed(square: event.square,
+            _ = personality.frames(for: .squareSensed(square: sqr(event.square),
                                                       isLift: event.isLift, piece: nil))
         }
         var after = corpusCase.positionBefore
@@ -643,7 +643,7 @@ func makeTestCalibration() -> CertaboCalibration {
     for corpusCase in cases {
         let perturbation = engine.perturb(corpusCase.context, rng: &rng)
         for event in perturbation.events {
-            _ = personality.frames(for: .squareSensed(square: event.square,
+            _ = personality.frames(for: .squareSensed(square: sqr(event.square),
                                                       isLift: event.isLift,
                                                       piece: event.piece))
         }

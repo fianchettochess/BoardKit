@@ -130,7 +130,8 @@ let events = adapter.feed(bytes: blePayload)
 // events may contain .identitySnapshot([Piece?]) or .squareSensed(...)
 
 // Illuminate e2 and e4:
-let ledCommand = adapter.encode(.indicateSquares(["e2", "e4"], style: .moveFrom))
+let e2 = Square(algebraic: "e2")!, e4 = Square(algebraic: "e4")!
+let ledCommand = adapter.encode(.indicateSquares([e2, e4], style: .moveFrom))
 // Returns 10-byte LED frame
 ```
 
@@ -164,7 +165,7 @@ let autoMoveCmd = ChessnutMoveAdapter.encodeAutoMove(identity: targetBoard, forc
 // 35-byte 0x42 frame — write to ChessnutGATT.commandWriteChar
 
 // Four-color LED indication:
-let ledCmd = adapter.encode(.indicateSquares(["e2", "e4"], style: .moveFrom))
+let ledCmd = adapter.encode(.indicateSquares([move.from, move.to], style: .moveFrom))
 // 34-byte 0x43 frame (green = .moveFrom, blue = .moveTo, red = .danger)
 
 // Request per-piece tracking snapshot:

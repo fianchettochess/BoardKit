@@ -53,7 +53,8 @@ public struct PegasusPersonality: BoardPersonality {
 
     public mutating func frames(for event: BoardEvent) -> [PersonalityFrame] {
         switch event {
-        case .squareSensed(let square, let isLift, _):
+        case .squareSensed(let sensed, let isLift, _):
+            let square = sensed.algebraic
             if let idx = Self.protocolIndex(square) {
                 if let fm = ChessBoardGeometry.boardOccupancyIndex(for: square) { occupancy[fm] = !isLift }
                 return [fieldUpdateFrame(index: idx, isLift: isLift)]

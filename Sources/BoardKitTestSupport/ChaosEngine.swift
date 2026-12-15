@@ -420,7 +420,7 @@ public struct ChaosMoveContext: Sendable {
 
         self.cleanEvents = cleanEvents.compactMap { event in
             if case .squareSensed(let square, let isLift, let piece) = event {
-                return ChaosMoveEvent(square: square, isLift: isLift, piece: piece)
+                return ChaosMoveEvent(square: square.algebraic, isLift: isLift, piece: piece)
             }
             return nil
         }

@@ -142,8 +142,8 @@ public struct ChessUpPersonality: BoardPersonality {
     public mutating func frames(for event: BoardEvent) -> [PersonalityFrame] {
         switch event {
         case .squareSensed(let square, let isLift, let piece):
-            if let fm = ChessBoardGeometry.boardOccupancyIndex(for: square) { occupancy[fm] = !isLift }
-            return squareSensedFrames(square: square, isLift: isLift, piece: piece)
+            if let fm = ChessBoardGeometry.boardOccupancyIndex(for: square.algebraic) { occupancy[fm] = !isLift }
+            return squareSensedFrames(square: square.algebraic, isLift: isLift, piece: piece)
 
         case .occupancySnapshot(let snapshot):
             if snapshot.count == 64 { occupancy = snapshot }

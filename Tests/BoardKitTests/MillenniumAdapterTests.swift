@@ -176,7 +176,7 @@ private let f5WireBytes = Data([
     let events2 = adapter.feed(bytes: frame2)
 
     let deltas = events2.compactMap { e -> (sq: String, isLift: Bool)? in
-        if case .squareSensed(let sq, let lift, _) = e { return (sq, lift) }; return nil
+        if case .squareSensed(let sq, let lift, _) = e { return (sq.algebraic, lift) }; return nil
     }
     #expect(deltas.count == 2)
     #expect(deltas.contains { $0.sq == "e2" && $0.isLift })
@@ -213,7 +213,7 @@ private let f5WireBytes = Data([
 }
 
 @Test func mf6E2LEDFrameWireBytes() {
-    // encode(.indicateSquares(["e2"], .highlight)) with frameSlotTime=0x0F,
+    // encode(.indicateSquares([sqr("e2")], .highlight)) with frameSlotTime=0x0F,
     // ledPattern=0xFF, lighting the 4 corner LEDs of e2.
     //
     // Corner LEDs of e2 (formula-derived): 43,44,52,53.
@@ -222,7 +222,7 @@ private let f5WireBytes = Data([
     // Total = 3+84+4+14+4+56+2 = 167 bytes. Chk "3A" = same as spec fixture
     // (XOR depends only on count of each char type, not which LEDs are lit).
     let adapter = MillenniumAdapter()
-    let encoded = adapter.encode(.indicateSquares(["e2"], style: .highlight))
+    let encoded = adapter.encode(.indicateSquares([sqr("e2")], style: .highlight))
     guard let encoded else { Issue.record("Expected non-nil for e2 LED frame"); return }
     #expect(encoded.count == 167)
 
@@ -462,21 +462,21 @@ private func encodeMillenniumPosition(_ pos: Position) -> Data {
     var step1 = preCapturePos
     step1.board[Square(algebraic: "f3")!.index] = nil
     let e1 = adapter.feed(bytes: encodeMillenniumPosition(step1))
-    let lift_f3 = e1.compactMap { if case .squareSensed(let s, let l, let p) = $0 { return (s,l,p) }; return nil }
+    let lift_f3 = e1.compactMap { if case .squareSensed(let s, let l, let p) = $0 { return (s.algebraic,l,p) }; return nil }
     #expect(lift_f3.contains { $0.0 == "f3" && $0.1 == true && $0.2 == Piece(type: .knight, color: .white) })
 
     // Step 2: captured piece lifted from e5 → both f3 and e5 empty.
     var step2 = step1
     step2.board[Square(algebraic: "e5")!.index] = nil
     let e2 = adapter.feed(bytes: encodeMillenniumPosition(step2))
-    let lift_e5 = e2.compactMap { if case .squareSensed(let s, let l, let p) = $0 { return (s,l,p) }; return nil }
+    let lift_e5 = e2.compactMap { if case .squareSensed(let s, let l, let p) = $0 { return (s.algebraic,l,p) }; return nil }
     #expect(lift_e5.contains { $0.0 == "e5" && $0.1 == true && $0.2 == Piece(type: .pawn, color: .black) })
 
     // Step 3: attacker placed on e5 → f3 empty, e5 has white knight.
     var step3 = step2
     step3.board[Square(algebraic: "e5")!.index] = Piece(type: .knight, color: .white)
     let e3 = adapter.feed(bytes: encodeMillenniumPosition(step3))
-    let place_e5 = e3.compactMap { if case .squareSensed(let s, let l, let p) = $0 { return (s,l,p) }; return nil }
+    let place_e5 = e3.compactMap { if case .squareSensed(let s, let l, let p) = $0 { return (s.algebraic,l,p) }; return nil }
     #expect(place_e5.contains { $0.0 == "e5" && $0.1 == false && $0.2 == Piece(type: .knight, color: .white) })
 }
 

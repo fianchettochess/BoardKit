@@ -12,7 +12,7 @@ that a physical board can produce regardless of brand or protocol.
 ```swift
 public enum BoardEvent: Sendable {
     // Sensor events
-    case squareSensed(square: String, isLift: Bool, piece: Piece? = nil)
+    case squareSensed(square: Square, isLift: Bool, piece: Piece? = nil)
     case occupancySnapshot([Bool])
     case identitySnapshot([Piece?])
     // Connection lifecycle
@@ -32,10 +32,20 @@ public enum BoardEvent: Sendable {
 ### Sensor cases
 
 **`.squareSensed`** fires on every lift or place detected by the board's
-sensors. `square` is an algebraic string in the board's physical frame
-(no orientation correction — that is a session concern). `piece` is non-nil
+sensors. `square` is a ChessCore `Square` in the board's physical frame
+(no orientation correction — that is a session concern). The string-keyed
+kernels take `square.algebraic`. `piece` is non-nil
 only on identity-sensing boards (Chessnut, Certabo, Millennium). Square Off and
 DGT Pegasus always emit `piece: nil`.
+
+Boards that report whole-board frames (Chessnut, Millennium, Certabo, DGT Pegasus
+dumps) derive `.squareSensed` by diffing each frame against the last. All of
+them use `SnapshotTracker`, so one frame always reads every lift first, then
+every place, each in file-major order, and an occupied square whose piece
+changed reads as a lift and a place. A community adapter for a full-state board
+should build a `BoardSnapshot` per frame and return `tracker.update(to:)`, which
+also emits the frame's snapshot event and `.ready` on the first frame after
+`reset()`.
 
 **`.occupancySnapshot`** is a 64-element `[Bool]` in **file-major** order
 (a1=0, a2=1, … a8=7, b1=8, … h8=63). Occupancy-only adapters (Square Off,
@@ -94,7 +104,7 @@ case into board-specific wire bytes, returning `nil` for unsupported commands
 public enum BoardCommand: Sendable {
     case startSession
     case requestState
-    case indicateSquares([String], style: LEDStyle)
+    case indicateSquares([Square], style: LEDStyle)
     case executeMove(uci: String)
     case requestStoredGames
     case custom(Data)
@@ -105,13 +115,28 @@ public enum BoardCommand: Sendable {
 |---|---|
 | `.startSession` | Begin a new game / enter active-play state |
 | `.requestState` | Request a full occupancy or identity snapshot |
-| `.indicateSquares([String], style:)` | Illuminate squares with the given style |
+| `.indicateSquares([Square], style:)` | Illuminate squares with the given style |
 | `.executeMove(uci:)` | Ask a motorized board to physically play a move |
 | `.requestStoredGames` | Begin importing the games stored on the board's internal flash (`.gameArchive` boards); each game surfaces as `.storedGameImported` |
 | `.custom(Data)` | Adapter-specific payload not yet in the shared vocabulary |
 
-`squares` in `.indicateSquares` is an array of algebraic strings (`["e2",
-"e4"]`). Pass an empty array to clear all LEDs.
+`squares` in `.indicateSquares` is an array of ChessCore `Square` values
+(`[move.from, move.to]`). Pass an empty array to clear all LEDs.
+
+### Migrating to 0.21.0: typed squares
+
+Before 0.21.0 both cases carried algebraic `String`s. The change is mechanical:
+
+| Before | After |
+|---|---|
+| `.squareSensed(square: "e4", …)` | `.squareSensed(square: Square(algebraic: "e4")!, …)` |
+| `case .squareSensed(let s, …)` then `inference.handle(square: s, …)` | `inference.handle(square: s.algebraic, …)` (kernels still take strings) |
+| `Square(algebraic: s)` on a received square | `s` (already typed; drop the conversion) |
+| `.indicateSquares(["e2", "e4"], …)` | `.indicateSquares([move.from, move.to], …)` |
+| `ChessBoardGeometry.flippedSquare(s) ?? s` | `ChessBoardGeometry.flippedSquare(s)` (typed overload, never `nil`) |
+| `"\(square)"` or `String(describing: square)` on a bound square (printed `e4`) | `square.algebraic`: interpolation now prints `Square(file:…, rank:…)`, and compiles unchanged |
+
+`BoardEvent` and `BoardCommand` are not `Codable`, so no stored format changes.
 
 ---
 

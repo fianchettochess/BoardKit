@@ -129,7 +129,7 @@ public struct ChessnutPersonality: BoardPersonality {
     public mutating func frames(for event: BoardEvent) -> [PersonalityFrame] {
         switch event {
         case .squareSensed(let square, let isLift, let piece):
-            applySensed(square: square, isLift: isLift, piece: piece)
+            applySensed(square: square.algebraic, isLift: isLift, piece: piece)
             recordSettledPosition()
             return inUploadMode ? [] : [boardStateFrame()]
 

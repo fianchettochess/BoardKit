@@ -55,6 +55,18 @@ struct ChessBoardGeometryTests {
         #expect(ChessBoardGeometry.flippedSquare("h1") == "a8")
     }
 
+    /// Gates: the typed flip a session applies to `squareSensed` squares and
+    /// LED commands on a Black-side seat agrees with the string flip on every
+    /// square. Breaks if the two drift (one mirrors instead of rotating).
+    /// User loses: seated as Black, every move is read on the wrong squares.
+    @Test func typedFlipMatchesStringFlipOnEverySquare() throws {
+        for index in 0..<64 {
+            let square = try #require(ChessBoardGeometry.square(atFileMajor: index))
+            #expect(ChessBoardGeometry.flippedSquare(square).algebraic
+                    == ChessBoardGeometry.flippedSquare(square.algebraic))
+        }
+    }
+
     @Test func testFlippedSquareReflectsCenter() {
         // The center 2x2 swaps as e4↔d5, e5↔d4, etc.
         #expect(ChessBoardGeometry.flippedSquare("e4") == "d5")

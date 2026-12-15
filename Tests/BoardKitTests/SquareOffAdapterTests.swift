@@ -52,9 +52,9 @@ struct SquareOffAdapterTests {
     func fieldUpdate() {
         var adapter = SquareOffAdapter()
         let lift = adapter.feed(bytes: Data("0#e2u*".utf8))
-        #expect(lift.contains { if case .squareSensed("e2", true, _) = $0 { return true }; return false })
+        #expect(lift.contains { if case .squareSensed(sqr("e2"), true, _) = $0 { return true }; return false })
         let place = adapter.feed(bytes: Data("0#e4d*".utf8))
-        #expect(place.contains { if case .squareSensed("e4", false, _) = $0 { return true }; return false })
+        #expect(place.contains { if case .squareSensed(sqr("e4"), false, _) = $0 { return true }; return false })
     }
 
     @Test("Malformed field updates and board states yield raw only, never a sensed square")
@@ -95,6 +95,6 @@ struct SquareOffAdapterTests {
         #expect(adapter.feed(bytes: junk).isEmpty)
         // A subsequent valid frame still parses (the buffer was reset, not stuck).
         let ok = adapter.feed(bytes: Data("0#e2u*".utf8))
-        #expect(ok.contains { if case .squareSensed("e2", true, _) = $0 { return true }; return false })
+        #expect(ok.contains { if case .squareSensed(sqr("e2"), true, _) = $0 { return true }; return false })
     }
 }

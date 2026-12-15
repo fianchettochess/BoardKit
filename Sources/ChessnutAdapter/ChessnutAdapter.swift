@@ -166,10 +166,9 @@ public struct ChessnutAdapter: BoardAdapter {
 
     private var notificationBuffers: [NotificationEndpoint: [UInt8]] = [:]
 
-    /// Last decoded 64-element identity array (file-major, a1=0…h8=63).
-    /// `nil` on startup — used to compute lift/place deltas on each new
-    /// board-state frame.
-    private var previousIdentity: [Piece?]? = nil
+    /// The previous board-state frame, its lift/place deltas and first-frame
+    /// `.ready`.
+    private var tracker = SnapshotTracker()
 
     // MARK: - Stored-game import state
     //
@@ -354,7 +353,7 @@ public struct ChessnutAdapter: BoardAdapter {
             // testClassicLEDCommandUsesEightBitRows and [C-REF] README c4
             // example independently confirm: bit 7 (MSB) = a-file, bit 0 (LSB)
             // = h-file, bytes ordered rank 8→1 in positions [2..9].
-            return encodeLED(squares: squares)
+            return encodeLED(squares: squares.map(\.algebraic))
         case .executeMove:
             // Chessnut Air family has no motorised mechanism; the command is
             // unsupported. Return nil so the transport silently skips it —
@@ -403,14 +402,14 @@ public struct ChessnutAdapter: BoardAdapter {
     ///   (Chessnut uses 36-byte frames that commonly split across BLE's
     ///   23-byte default ATT MTU, so mid-frame disconnects are realistic.)
     ///
-    /// - `previousIdentity`: re-arming this to `nil` re-triggers the
+    /// - `tracker`: resetting it re-triggers the
     ///   first-frame `.ready` emission after the board re-enters realtime
     ///   mode, so the session receives a clean "connected and streaming"
     ///   signal on the new link without having to recreate the adapter.
     public mutating func resetFraming() {
         buffer = []
         notificationBuffers.removeAll()
-        previousIdentity = nil
+        tracker.reset()
         // Abandon any in-flight stored-game download; a dropped link invalidates
         // the handshake and the partial snapshot buffer.
         fileTransferActive = false
@@ -523,45 +522,18 @@ public struct ChessnutAdapter: BoardAdapter {
         guard frame[0] == Opcode.boardState, frame.count >= 34 else {
             return [.raw(Data(frame))]
         }
-        // Capture first-frame status BEFORE mutating previousIdentity so that
-        // the .ready guard below is keyed on "no prior state" rather than on
-        // event count.  Fixes two linked bugs:
-        //   (a) a first frame that contains a 0xD–0xF nibble appended .raw
-        //       before the count check, making count == 2 and suppressing
-        //       .ready permanently for the session.
-        //   (b) any repeat / heartbeat frame with no deltas also had
-        //       events.count == 1, which re-emitted .ready on every tick.
-        let isFirstFrame = (previousIdentity == nil)
-
         // Decode 64 squares via shared codec (ChessnutShared.swift).
         // [SWIFT-REF] throws on invalid nibbles. A 0xD–0xF nibble decodes to an
         // empty square, which would read as a lift (a corrupt e4 looks like the
         // pawn was picked up), so an invalid frame is surfaced as .raw only and
-        // leaves previousIdentity untouched; the next clean frame diffs against
+        // leaves the tracker untouched; the next clean frame diffs against
         // the last good one.
         let (identity, hasInvalidNibble) = chessnutDecodeBoard(from: frame, start: 2)
         if hasInvalidNibble { return [.raw(Data(frame))] }
 
-        // Build events.
-        var events: [BoardEvent] = []
-
-        // Always emit the full snapshot first.
-        events.append(.identitySnapshot(identity))
-
-        // Emit squareSensed deltas vs the previous snapshot (shared helper).
-        if let prev = previousIdentity {
-            events += chessnutDeltaEvents(prev: prev, curr: identity)
-        }
-
-        previousIdentity = identity
-
-        // Emit .ready only on the very first frame so the session's
-        // handshake-complete gate fires exactly once per connect cycle.
-        if isFirstFrame {
-            events.append(.ready)
-        }
-
-        return events
+        // The snapshot, its deltas vs the previous frame, and `.ready` once per
+        // connect cycle, keyed on "no prior frame" rather than on event count.
+        return tracker.update(to: BoardSnapshot(identity: identity))
     }
 
     /// Decode a battery-response frame (`0x2A 0x02 <battery> <reserved>`).

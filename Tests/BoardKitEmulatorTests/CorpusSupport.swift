@@ -145,7 +145,7 @@ func fileMajorIndex(_ square: String) -> Int? {
 func sensedTuples(_ events: [BoardEvent]) -> [(square: String, isLift: Bool, piece: Piece?)] {
     events.compactMap {
         if case .squareSensed(let square, let isLift, let piece) = $0 {
-            return (square, isLift, piece)
+            return (square.algebraic, isLift, piece)
         }
         return nil
     }

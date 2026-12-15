@@ -49,7 +49,7 @@ private func feed(_ adapter: inout ChessnutMoveAdapter, _ frame: PersonalityFram
     }
     #expect(after == expected)
 
-    let leds = try #require(adapter.encode(.indicateSquares(["e2", "e4"], style: .moveTo)))
+    let leds = try #require(adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .moveTo)))
     #expect(personality.handleHostWrite(leds) == [.setLEDs(["e2", "e4"])])
 }
 
@@ -68,8 +68,8 @@ private func feed(_ adapter: inout ChessnutMoveAdapter, _ frame: PersonalityFram
 
     let replies = notified(personality.handleHostWrite(ChessnutMoveAdapter.pieceStatusRequestData()))
         + notified(personality.handleHostWrite(ChessnutMoveAdapter.batteryRequestData()))
-    let board = personality.frames(for: .squareSensed(square: "e2", isLift: true, piece: nil))
-        + personality.frames(for: .squareSensed(square: "e4", isLift: false, piece: nil))
+    let board = personality.frames(for: .squareSensed(square: sqr("e2"), isLift: true, piece: nil))
+        + personality.frames(for: .squareSensed(square: sqr("e4"), isLift: false, piece: nil))
     // The Move's own 38-byte layout, not the Air's 36 (both decode on the host).
     #expect(board.allSatisfy { $0.data.count == 38 && $0.data.prefix(2) == Data([0x01, 0x24]) })
     // Interleave the reply notifications with the board frames.
@@ -86,7 +86,7 @@ private func feed(_ adapter: inout ChessnutMoveAdapter, _ frame: PersonalityFram
     #expect(raws.first.map { $0[3 + 16 * 4] } == 6)
     #expect(events.contains { if case .battery(64, _) = $0 { return true }; return false })
     let sensed = events.compactMap { event -> String? in
-        if case .squareSensed(let square, let isLift, _) = event { return "\(isLift ? "lift" : "place") \(square)" }
+        if case .squareSensed(let square, let isLift, _) = event { return "\(isLift ? "lift" : "place") \(square.algebraic)" }
         return nil
     }
     #expect(sensed == ["lift e2", "place e4"])

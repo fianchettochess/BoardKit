@@ -17,7 +17,7 @@ import BoardKitTestSupport
 /// Extract all squareSensed events from a list.
 private func sensed(_ events: [BoardEvent]) -> [(square: String, isLift: Bool, piece: Piece?)] {
     events.compactMap {
-        if case .squareSensed(let sq, let lift, let piece) = $0 { return (sq, lift, piece) }
+        if case .squareSensed(let sq, let lift, let piece) = $0 { return (sq.algebraic, lift, piece) }
         return nil
     }
 }
@@ -90,26 +90,26 @@ private func fileMajorOccupancy(from position: Position) -> [Bool] {
     // Spec fixture F2: [99, 0x0C, 0x1C]
     let expected = Data([0x99, 0x0C, 0x1C])
     let adapter = ChessUpAdapter()
-    #expect(adapter.encode(.indicateSquares(["e2", "e4"], style: .highlight)) == expected)
+    #expect(adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight)) == expected)
     // LEDStyle is advisory on 0x99; all styles produce identical bytes.
-    #expect(adapter.encode(.indicateSquares(["e2", "e4"], style: .moveFrom)) == expected)
-    #expect(adapter.encode(.indicateSquares(["e2", "e4"], style: .moveTo))   == expected)
-    #expect(adapter.encode(.indicateSquares(["e2", "e4"], style: .danger))   == expected)
+    #expect(adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .moveFrom)) == expected)
+    #expect(adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .moveTo))   == expected)
+    #expect(adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .danger))   == expected)
 }
 
 @Test func f2ShowMoveA1H8Encode() {
     // Corner-to-corner: a1=idx0, h8=idx63.
     let expected = Data([0x99, 0x00, 0x3F])
     let adapter = ChessUpAdapter()
-    #expect(adapter.encode(.indicateSquares(["a1", "h8"], style: .highlight)) == expected)
+    #expect(adapter.encode(.indicateSquares([sqr("a1"), sqr("h8")], style: .highlight)) == expected)
 }
 
 @Test func f2IndicateSquaresRejectsNonTwo() {
     // Non-2-square calls return nil (unsupported for ChessUp LED model).
     let adapter = ChessUpAdapter()
     #expect(adapter.encode(.indicateSquares([], style: .highlight))           == nil)
-    #expect(adapter.encode(.indicateSquares(["e2"], style: .highlight))       == nil)
-    #expect(adapter.encode(.indicateSquares(["e2","e4","e6"], style: .highlight)) == nil)
+    #expect(adapter.encode(.indicateSquares([sqr("e2")], style: .highlight))       == nil)
+    #expect(adapter.encode(.indicateSquares([sqr("e2"),sqr("e4"),sqr("e6")], style: .highlight)) == nil)
 }
 
 @Test func f2ExecuteMoveReturnsNil() {
@@ -1114,7 +1114,8 @@ struct ChessUpRealGameGolden {
         func drainEvents(_ events: [BoardEvent]) {
             for e in events {
                 switch e {
-                case .squareSensed(let sq, let isLift, _):
+                case .squareSensed(let sensed, let isLift, _):
+                    let sq = sensed.algebraic
                     if isLift { pendingFrom = sq }
                     else if let f = pendingFrom { moves.append((f, sq)); pendingFrom = nil }
                 case .promotionPick(let piece):
@@ -1167,7 +1168,8 @@ struct ChessUpRealGameGolden {
         var picks = 0
         for e in events {
             switch e {
-            case .squareSensed(let sq, let isLift, _):
+            case .squareSensed(let sensed, let isLift, _):
+                let sq = sensed.algebraic
                 if isLift { pendingFrom = sq }
                 else if let f = pendingFrom { moves.append((f, sq)); pendingFrom = nil }
             case .promotionPick: picks += 1

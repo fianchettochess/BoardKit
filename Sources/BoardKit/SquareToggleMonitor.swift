@@ -53,7 +53,7 @@ public struct SquareToggleMonitor: Equatable, Sendable {
     /// `squareSensed`.
     public mutating func record(_ event: BoardEvent, at time: TimeInterval) {
         guard case .squareSensed(let square, _, _) = event else { return }
-        recordToggle(of: square, at: time)
+        recordToggle(of: square.algebraic, at: time)
     }
 
     /// Record that `square`'s reading flipped at `time`.

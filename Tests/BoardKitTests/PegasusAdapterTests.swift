@@ -34,7 +34,7 @@ private func firstOccupancySnapshot(from events: [BoardEvent]) -> [Bool]? {
 /// Extract all .squareSensed events.
 private func sensedEvents(from events: [BoardEvent]) -> [(square: String, isLift: Bool)] {
     events.compactMap {
-        if case .squareSensed(let sq, let lift, _) = $0 { return (sq, lift) }
+        if case .squareSensed(let sq, let lift, _) = $0 { return (sq.algebraic, lift) }
         return nil
     }
 }
@@ -250,7 +250,7 @@ private func encodePegasusDump(position: Position) -> Data {
 @Test func f5LEDViaEncode() {
     let expected = Data([0x60, 0x07, 0x05, 0x03, 0x01, 0x02, 0x34, 0x24, 0x00])
     let adapter = PegasusAdapter()
-    let encoded = adapter.encode(.indicateSquares(["e2", "e4"], style: .highlight))
+    let encoded = adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight))
     #expect(encoded == expected, "F5: encode(.indicateSquares) must match golden fixture")
 }
 
@@ -749,4 +749,22 @@ private func encodePegasusDump(position: Position) -> Data {
     let afterSensed = sensedEvents(from: afterEvents)
     #expect(afterSensed.isEmpty,
             "Board dump after field updates reflect the same position: no deltas expected")
+}
+
+// MARK: - Delta order (Fianchetto-vqg62, Fianchetto-0yp)
+
+/// Gates: a board dump that holds a whole move reports every lift before any
+/// place, the order a hand moves pieces, as the identity boards already do.
+/// Breaks if: Pegasus diffs dumps on its own again and reports squares in
+/// file order, so 2.Bd3 reads as d3 placed before f1 lifted.
+/// User loses: after a reconnect or a missed field update, the occupancy
+/// inference sees a piece land before any piece left and stalls or misreads
+/// the move (the ordering fix behind Fianchetto-0yp never reached Pegasus).
+@Test func boardDumpReportsLiftsBeforePlaces() throws {
+    let before = try #require(Position(fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"))
+    let after = try #require(Position(fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/3B4/PPPP1PPP/RNBQK1NR b KQkq - 1 2"))
+    var adapter = PegasusAdapter()
+    _ = adapter.feed(bytes: encodePegasusDump(position: before))
+    let sensed = sensedEvents(from: adapter.feed(bytes: encodePegasusDump(position: after)))
+    #expect(sensed.map { "\($0.isLift ? "lift" : "place") \($0.square)" } == ["lift f1", "place d3"])
 }

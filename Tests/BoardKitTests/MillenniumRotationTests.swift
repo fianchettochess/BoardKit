@@ -51,7 +51,7 @@ private func at(_ sq: String, _ id: [Piece?]) -> Piece? {
     // The last piece placed, in board terms: its square and piece, exactly.
     let placedSquare = "\(Array("abcdefgh")[lastIdx % 8])\(8 - lastIdx / 8)"
     let reported = last.compactMap { e -> (String, Bool, Piece?)? in
-        if case .squareSensed(let sq, let lift, let pc) = e { return (sq, lift, pc) } else { return nil }
+        if case .squareSensed(let sq, let lift, let pc) = e { return (sq.algebraic, lift, pc) } else { return nil }
     }
     #expect(reported.count == 1, "completing frame reported \(reported)")
     #expect(reported.first?.0 == placedSquare)
@@ -70,7 +70,7 @@ private func at(_ sq: String, _ id: [Piece?]) -> Piece? {
     for rotated in [false, true] {
         let adapter = MillenniumAdapter(isRotated: rotated)
         for sq in ["a1", "e2", "e4", "h8", "d7"] {
-            let data = adapter.encode(.indicateSquares([sq], style: .highlight))!
+            let data = adapter.encode(.indicateSquares([sqr(sq)], style: .highlight))!
             let ascii = data.map { $0 & 0x7F }
             let lit = (0..<81).filter { ascii[3 + 2 * $0] != UInt8(ascii: "0") || ascii[4 + 2 * $0] != UInt8(ascii: "0") }
                 .map { $0 + 1 }

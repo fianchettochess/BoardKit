@@ -97,7 +97,7 @@ inference.isCastlingStillLegal = { rookHomeSquare in
 
 for await event in transport.events {
     guard case .squareSensed(let square, let isLift, _) = event else { continue }
-    let feedback = inference.handle(square: square, isLift: isLift)
+    let feedback = inference.handle(square: square.algebraic, isLift: isLift)
     switch feedback {
     case .pieceLifted(let sq):
         highlightLegalDestinations(from: sq)
@@ -128,7 +128,7 @@ print("Play \(gate.san) on the board")   // gate.san == "Nf3"
 
 for await event in transport.events {
     guard case .squareSensed(let square, let isLift, _) = event else { continue }
-    let state = gate.feed(square: square, isLift: isLift)
+    let state = gate.feed(square: square.algebraic, isLift: isLift)
     switch state {
     case .inProgress: break
     case .executed:
@@ -171,8 +171,8 @@ Or bypass byte-decoding entirely with `SimulatedBoard` to test session logic:
 ```swift
 let sim = SimulatedBoard(capabilities: [.occupancySensing])
 let events = try await sim.executeMove(uci: "e2e4")
-// events: [squareSensed("e2", isLift: true, piece: nil),
-//          squareSensed("e4", isLift: false, piece: nil)]
+// events: [squareSensed(e2, isLift: true, piece: nil),
+//          squareSensed(e4, isLift: false, piece: nil)]
 ```
 
 ## Next steps

@@ -51,7 +51,7 @@ private func encodePositionAsMove(_ position: Position) -> Data {
 /// Extract squareSensed deltas from an event list.
 private func deltas(from events: [BoardEvent]) -> [(square: String, isLift: Bool, piece: Piece?)] {
     events.compactMap {
-        if case .squareSensed(let sq, let lift, let p) = $0 { return (sq, lift, p) }
+        if case .squareSensed(let sq, let lift, let p) = $0 { return (sq.algebraic, lift, p) }
         return nil
     }
 }
@@ -292,7 +292,7 @@ private let f4LEDBytes = Data([
 @Test func f4LEDEncodeE2PlusE4Green() {
     let adapter = ChessnutMoveAdapter()
     // .highlight maps to green (2) for the Move adapter.
-    let encoded = adapter.encode(.indicateSquares(["e2", "e4"], style: .highlight))
+    let encoded = adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight))
     #expect(encoded == f4LEDBytes, "F4 LED encoding mismatch (e2+e4 green)")
     #expect(encoded?.count == 34)
 }
@@ -300,7 +300,7 @@ private let f4LEDBytes = Data([
 @Test func f4LEDMoveFromAlsoGreen() {
     // .moveFrom also maps to green per the LEDStyle mapping table.
     let adapter = ChessnutMoveAdapter()
-    let encoded = adapter.encode(.indicateSquares(["e2", "e4"], style: .moveFrom))
+    let encoded = adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .moveFrom))
     #expect(encoded == f4LEDBytes)
 }
 
@@ -397,8 +397,8 @@ func moveBatteryChargingAndPercentFromReplies() {
 @Test func f7LEDNibbleOrderCanary() {
     let adapter = ChessnutMoveAdapter()
     // h8=red (.danger→1), g8=green (.moveFrom→2).
-    let redH8   = adapter.encode(.indicateSquares(["h8"], style: .danger))
-    let greenG8 = adapter.encode(.indicateSquares(["g8"], style: .moveFrom))
+    let redH8   = adapter.encode(.indicateSquares([sqr("h8")], style: .danger))
+    let greenG8 = adapter.encode(.indicateSquares([sqr("g8")], style: .moveFrom))
 
     // Build h8=red, g8=green in one command.
     // We build the combined result by verifying each square individually
@@ -714,7 +714,7 @@ func moveBatteryChargingAndPercentFromReplies() {
 
 @Test func ledStyleDanger() {
     let adapter = ChessnutMoveAdapter()
-    let encoded = adapter.encode(.indicateSquares(["a1"], style: .danger))
+    let encoded = adapter.encode(.indicateSquares([sqr("a1")], style: .danger))
     guard let data = encoded else {
         Issue.record("LED encode nil"); return
     }
@@ -725,7 +725,7 @@ func moveBatteryChargingAndPercentFromReplies() {
 
 @Test func ledStyleMoveTo() {
     let adapter = ChessnutMoveAdapter()
-    let encoded = adapter.encode(.indicateSquares(["h8"], style: .moveTo))
+    let encoded = adapter.encode(.indicateSquares([sqr("h8")], style: .moveTo))
     guard let data = encoded else {
         Issue.record("LED encode nil"); return
     }
@@ -904,7 +904,7 @@ func moveBatteryChargingAndPercentFromReplies() {
     }
     #expect(snapshots == [start, afterE4])
     let sensed = events.compactMap { event -> String? in
-        if case .squareSensed(let square, let isLift, _) = event { return "\(isLift ? "lift" : "place") \(square)" }
+        if case .squareSensed(let square, let isLift, _) = event { return "\(isLift ? "lift" : "place") \(square.algebraic)" }
         return nil
     }
     #expect(sensed == ["lift e2", "place e4"])

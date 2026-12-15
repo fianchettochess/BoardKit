@@ -16,18 +16,84 @@ Published tags are never moved or re-cut.
 
 ## [Unreleased]
 
+Breaking: `BoardEvent.squareSensed` and `BoardCommand.indicateSquares` carry
+ChessCore `Square` values instead of algebraic `String`s. Ship as 0.21.0. See
+the migration note under Changed.
+
 ### Added
+
+- `BoardSnapshot` (one full-board reading, occupancy or identity, with squares
+  whose piece is unknown) and `SnapshotTracker`, the snapshot-diff tail every
+  full-state adapter now shares: it keeps the previous reading, emits the
+  reading's snapshot event, its `squareSensed` deltas and `.ready` on the first
+  reading after `reset()`. `BoardSnapshot.deltas(from:to:)` is the one ordering
+  rule: every lift, then every place, each in file-major order.
+- `ChessBoardGeometry.flippedSquare(_: Square) -> Square`, the typed 180°
+  flip for event and LED squares.
 
 - `ChessBoardGeometry.fileMajorIndex(_:)`, `ChessBoardGeometry.square(atFileMajor:)`
   and `ChessBoardGeometry.fileMajorPieces(of:)`: the single owner of the
   file-major layout (`file * 8 + rank`, a1=0 … h8=63). Adapters, emulator
   personalities and kernels now use them instead of inline arithmetic.
 
+- New conformances: `BoardSnapshot` is `Equatable` and `Sendable`, and
+  `SnapshotTracker` is `Sendable`.
+
 ### Changed
 
+- `GameDriver` (BoardKitEmulator) now skips a `ChaosMoveEvent` whose `square`
+  does not parse as an algebraic square, instead of passing it on. A
+  `ChaosMoveEvent` still carries its square as a `String`.
+- **Breaking — MIGRATION:** `BoardEvent.squareSensed(square:isLift:piece:)`
+  now carries `square: Square`, and `BoardCommand.indicateSquares(_:style:)`
+  takes `[Square]`. Neither type is `Codable`, so no stored format changes.
+  The change is mechanical:
+  - Matching an event: the bound square is already a `Square`; drop any
+    `Square(algebraic:)` conversion. The kernels still take strings, so pass
+    `square.algebraic` to `OccupancyMoveInference.handle(square:isLift:)`,
+    `BoardExecutionGate.feed(square:isLift:)` and similar.
+  - Building an event: `.squareSensed(square: Square(algebraic: "e4")!, …)`
+    or a `Square` you already hold.
+  - LEDs: `.indicateSquares([move.from, move.to], style:)` instead of
+    `.indicateSquares([move.from.algebraic, move.to.algebraic], style:)`.
+  - Orientation: `ChessBoardGeometry.flippedSquare(square)` has a typed
+    overload that never returns `nil`.
+  A `BoardAdapter` conformer outside BoardKit updates its `encode(_:)`
+  `.indicateSquares` arm (`squares.map(\.algebraic)` keeps a string encoder).
+  - String interpolation or `String(describing:)` of a bound `Square` now
+    yields `Square(file:…, rank:…)`, not `e4`. Use `.algebraic` wherever the
+    text is shown, logged, compared or used as a key; this compiles unchanged
+    and so is easy to miss.
+- **Behaviour — DGT Pegasus and Certabo delta order:** a board dump (Pegasus)
+  or voted frame (Certabo) that holds several changes now reports every lift
+  before any place, as Chessnut and Millennium already did (Fianchetto-0yp).
+  Both previously reported squares in file order, so 2.Bd3 read as d3 placed
+  before f1 lifted. Single-square changes (Pegasus field updates) are
+  unchanged.
+- **Behaviour — Certabo calibration switch:** setting or clearing
+  `calibration` between frames no longer drops the next frame's deltas. The
+  first frame after the switch is diffed against the last frame by occupancy,
+  so a piece moved across the switch is reported (a lift of a calibrated piece
+  names it; a place has no piece) and an
+  unchanged board reports nothing. Previously the first calibrated frame
+  reported nothing, and the first uncalibrated frame after a calibrated run
+  diffed against the last uncalibrated frame, however old.
+- Chessnut (Air family and Move), Millennium, DGT Pegasus and Certabo derive
+  their deltas, snapshot event and first-frame `.ready` from `SnapshotTracker`
+  instead of their own copies. Chessnut and Millennium output is unchanged.
 - `swift-docc-plugin` is no longer a manifest dependency, so it is no longer
   resolved by consumers. The docs workflow appends it to a throwaway checkout
   and builds every target listed in `.spi.yml`.
+
+## [0.20.1] — 2026-12-14
+
+### Fixed
+
+- `CertaboAdapter`: the resync buffer is bounded on a `:`-prefixed stream that
+  never sends a line feed. The guard looked for the first `:`, found it at
+  index 0 and removed nothing, so such a stream grew without limit. It now keeps
+  only a trailing candidate starting at a later `:` that fits the 4096-byte
+  budget, and otherwise drops the buffer (Fianchetto-fi00h).
 
 ## [0.20.0] — 2026-12-09
 
