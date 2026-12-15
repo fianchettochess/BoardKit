@@ -17,21 +17,16 @@ public enum BoardEvent: Sendable {
 
     /// One square's occupancy changed.
     ///
-    /// `square` is algebraic ("e4") in the board's **physical frame** —
+    /// `square` is in the board's **physical frame** —
     /// no orientation correction is applied by the adapter. Orientation
     /// adjustment (for players seated on the black side) is a session
     /// concern: the session applies `ChessBoardGeometry.flippedSquare`
     /// when a user-configurable flip is active. Adapters therefore stay
     /// stateless with respect to UI preferences.
     ///
-    /// - Note: The square crosses this seam as a `String` rather than a
-    ///   ``ChessCore/Square``, matching the kernels that consume it
-    ///   (`BoardExecutionGate.feed(square:isLift:)`,
-    ///   `OccupancyMoveInference.handle(square:isLift:)`). This is a known
-    ///   wart: a typed square would make a malformed value unrepresentable
-    ///   and remove several validity checks. Changing it is a source break
-    ///   for every adapter and kernel call, so it is deferred to a version
-    ///   that can afford one. Convert with `Square(algebraic: event.square)`.
+    /// The square is a ``ChessCore/Square`` (it was an algebraic `String`
+    /// before BoardKit 0.21.0). The string-keyed kernels take
+    /// `square.algebraic`.
     ///
     /// `piece` is non-nil only for identity-sensing boards (Chessnut,
     /// Certabo, Millennium, DGT Classic). It is nil for Square Off and
@@ -39,7 +34,7 @@ public enum BoardEvent: Sendable {
     /// `OccupancyMoveInference` unchanged (the four-slot occupancy path
     /// runs unmodified). When `piece` is non-nil the session MAY
     /// use its own identity-aware reconciliation path.
-    case squareSensed(square: String, isLift: Bool, piece: Piece? = nil)
+    case squareSensed(square: Square, isLift: Bool, piece: Piece? = nil)
 
     /// Full 64-square occupancy snapshot.
     ///

@@ -146,7 +146,7 @@ private final class IdentitySessionMimic {
             case .identitySnapshot(let snapshot):
                 identity = snapshot
             case .squareSensed(let square, let isLift, _):
-                if case .moveCandidates(let candidates) = inference.handle(square: square, isLift: isLift) {
+                if case .moveCandidates(let candidates) = inference.handle(square: square.algebraic, isLift: isLift) {
                     commitFirstConfirmed(candidates)
                 }
             default:
@@ -192,7 +192,7 @@ private final class IdentitySessionMimic {
 private func scans(_ events: [ChaosMoveEvent]) -> [[BoardEvent]] {
     var groups: [[BoardEvent]] = []
     for event in events {
-        let sensed = BoardEvent.squareSensed(square: event.square, isLift: event.isLift, piece: event.piece)
+        let sensed = BoardEvent.squareSensed(square: sqr(event.square), isLift: event.isLift, piece: event.piece)
         if event.sameScanAsPrevious, !groups.isEmpty { groups[groups.count - 1].append(sensed) } else { groups.append([sensed]) }
     }
     return groups

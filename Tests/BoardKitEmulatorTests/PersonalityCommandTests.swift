@@ -59,7 +59,7 @@ import BoardKitTestSupport
 @Test func squareOffLEDWriteDecodesSquares() {
     var personality = SquareOffPersonality()
     // Host-side encode for .indicateSquares — reuse the committed codec.
-    let write = SquareOffAdapter().encode(.indicateSquares(["e2", "e4"], style: .highlight))!
+    let write = SquareOffAdapter().encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight))!
     #expect(write == Data("25#e2e4*".utf8))
     let actions = personality.handleHostWrite(write)
     #expect(actions == [.setLEDs(["e2", "e4"])])
@@ -176,7 +176,7 @@ import BoardKitTestSupport
     #expect(Set(squares) == Set(["e2", "e4"]))
 
     // Round-trip: host encode → personality decode for a batch.
-    let hostEncoded = ChessnutAdapter().encode(.indicateSquares(["a1", "h8", "d4"], style: .highlight))!
+    let hostEncoded = ChessnutAdapter().encode(.indicateSquares([sqr("a1"), sqr("h8"), sqr("d4")], style: .highlight))!
     let decoded = personality.handleHostWrite(hostEncoded)
     guard case .setLEDs(let batch) = decoded[0] else {
         Issue.record("expected setLEDs")
@@ -278,7 +278,7 @@ import BoardKitTestSupport
     var personality = PegasusPersonality()
     let adapter = PegasusAdapter()
     // LED: e2 + e4.
-    let write = adapter.encode(.indicateSquares(["e2", "e4"], style: .highlight))!
+    let write = adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight))!
     let actions = personality.handleHostWrite(write)
     guard case .setLEDs(let squares) = actions.first else {
         Issue.record("expected setLEDs, got \(actions)"); return
@@ -332,7 +332,7 @@ import BoardKitTestSupport
 @Test func millenniumLEDCommandDecodesSquares() {
     var personality = MillenniumPersonality()
     // Encode via the adapter (internal `millenniumLEDFrame` path).
-    let write = MillenniumAdapter().encode(.indicateSquares(["e2", "e4"], style: .highlight))!
+    let write = MillenniumAdapter().encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight))!
     #expect(write.count == 167)
     let actions = personality.handleHostWrite(write)
     guard case .setLEDs(let squares) = actions.first else {
@@ -403,7 +403,7 @@ import BoardKitTestSupport
 @Test func certaboRoundTripLEDViaAdapter() {
     var personality = CertaboPersonality()
     let adapter = CertaboAdapter()
-    let encoded = adapter.encode(.indicateSquares(["a1", "h8"], style: .highlight))!
+    let encoded = adapter.encode(.indicateSquares([sqr("a1"), sqr("h8")], style: .highlight))!
     #expect(encoded.count == 8)
     let actions = personality.handleHostWrite(encoded)
     guard case .setLEDs(let squares) = actions.first else {
@@ -455,8 +455,8 @@ import BoardKitTestSupport
 
 @Test func chessUpShowMoveDecodesSquares() {
     var personality = ChessUpPersonality()
-    // Host encodes: .indicateSquares(["e2","e4"], style:) → [0x99, fromIdx, toIdx]
-    let write = ChessUpAdapter().encode(.indicateSquares(["e2", "e4"], style: .highlight))!
+    // Host encodes: .indicateSquares([sqr("e2"),sqr("e4")], style:) → [0x99, fromIdx, toIdx]
+    let write = ChessUpAdapter().encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight))!
     #expect(write == Data([0x99, 0x0C, 0x1C]))  // e2=12, e4=28
     let actions = personality.handleHostWrite(write)
     guard case .setLEDs(let squares) = actions.first else {
@@ -504,8 +504,8 @@ import BoardKitTestSupport
     // ── nil mode (no 0xB9 ever sent) ──────────────────────────────────────────
     var pNil = ChessUpPersonality()
     #expect(pNil.sessionModeForTesting == nil)
-    let liftNil  = pNil.frames(for: .squareSensed(square: "e2", isLift: true,  piece: nil))
-    let placeNil = pNil.frames(for: .squareSensed(square: "e4", isLift: false, piece: nil))
+    let liftNil  = pNil.frames(for: .squareSensed(square: sqr("e2"), isLift: true,  piece: nil))
+    let placeNil = pNil.frames(for: .squareSensed(square: sqr("e4"), isLift: false, piece: nil))
     #expect(!(liftNil + placeNil).contains { $0.data.first == 0xA3 },
             "No 0xA3 before any 0xB9 (nil mode)")
 
@@ -517,8 +517,8 @@ import BoardKitTestSupport
         hintLimit: 0, whiteRemote: 0, blackRemote: 0, deviceUser: 0)
     _ = p6.handleHostWrite(b9mode6)
     #expect(p6.sessionModeForTesting == 6)
-    let lift6  = p6.frames(for: .squareSensed(square: "d2", isLift: true,  piece: nil))
-    let place6 = p6.frames(for: .squareSensed(square: "d4", isLift: false, piece: nil))
+    let lift6  = p6.frames(for: .squareSensed(square: sqr("d2"), isLift: true,  piece: nil))
+    let place6 = p6.frames(for: .squareSensed(square: sqr("d4"), isLift: false, piece: nil))
     #expect(!(lift6 + place6).contains { $0.data.first == 0xA3 },
             "No 0xA3 in builtInAI mode (6)")
 
@@ -529,8 +529,8 @@ import BoardKitTestSupport
         blackType: 0, blackLevel: 1, blackLock: 0,
         hintLimit: 0, whiteRemote: 0, blackRemote: 0, deviceUser: 0)
     _ = p7.handleHostWrite(b9mode7)
-    let lift7  = p7.frames(for: .squareSensed(square: "c2", isLift: true,  piece: nil))
-    let place7 = p7.frames(for: .squareSensed(square: "c4", isLift: false, piece: nil))
+    let lift7  = p7.frames(for: .squareSensed(square: sqr("c2"), isLift: true,  piece: nil))
+    let place7 = p7.frames(for: .squareSensed(square: sqr("c4"), isLift: false, piece: nil))
     #expect(!(lift7 + place7).contains { $0.data.first == 0xA3 },
             "No 0xA3 in noPhoneOTB mode (7)")
 }
@@ -548,8 +548,8 @@ import BoardKitTestSupport
     #expect(personality.sessionModeForTesting == 5)
 
     // Drive e2→e4: lift, then place.
-    let liftFrames  = personality.frames(for: .squareSensed(square: "e2", isLift: true,  piece: nil))
-    let placeFrames = personality.frames(for: .squareSensed(square: "e4", isLift: false, piece: nil))
+    let liftFrames  = personality.frames(for: .squareSensed(square: sqr("e2"), isLift: true,  piece: nil))
+    let placeFrames = personality.frames(for: .squareSensed(square: sqr("e4"), isLift: false, piece: nil))
 
     // No 0xA3 on the lift alone (move is incomplete).
     #expect(!liftFrames.contains { $0.data.first == 0xA3 },
@@ -574,7 +574,7 @@ import BoardKitTestSupport
     var hostAdapter = ChessUpAdapter()
     let events = hostAdapter.feed(bytes: a3Frames[0].data)
     let sensed = events.compactMap { e -> (String, Bool)? in
-        if case .squareSensed(let sq, let lift, _) = e { return (sq, lift) }
+        if case .squareSensed(let sq, let lift, _) = e { return (sq.algebraic, lift) }
         return nil
     }
     #expect(sensed.count == 2, "0xA3 must decode to exactly 2 squareSensed events on host")
@@ -596,11 +596,11 @@ import BoardKitTestSupport
     _ = personality.handleHostWrite(ChessUpAdapter.collectionSessionData())  // mode 5
 
     // Complete a move (e2→e4).
-    _ = personality.frames(for: .squareSensed(square: "e2", isLift: true,  piece: nil))
-    _ = personality.frames(for: .squareSensed(square: "e4", isLift: false, piece: nil))
+    _ = personality.frames(for: .squareSensed(square: sqr("e2"), isLift: true,  piece: nil))
+    _ = personality.frames(for: .squareSensed(square: sqr("e4"), isLift: false, piece: nil))
 
     // Subsequent event BEFORE 0x21: the pending A3 must be retransmitted.
-    let nextFrames = personality.frames(for: .squareSensed(square: "e7", isLift: true, piece: nil))
+    let nextFrames = personality.frames(for: .squareSensed(square: sqr("e7"), isLift: true, piece: nil))
     let retransmits = nextFrames.filter { $0.data.first == 0xA3 && $0.data.count == 6 }
     #expect(retransmits.count == 1,
             "A3 must be retransmitted on the next board notification before 0x21")
@@ -613,7 +613,7 @@ import BoardKitTestSupport
     let firstEvents  = hostAdapter.feed(bytes: originalA3)
     _ = hostAdapter.takePendingResponses()   // drain the first ack
     let firstSensed = firstEvents.compactMap { e -> (String, Bool)? in
-        if case .squareSensed(let sq, let lift, _) = e { return (sq, lift) }
+        if case .squareSensed(let sq, let lift, _) = e { return (sq.algebraic, lift) }
         return nil
     }
     #expect(firstSensed.count == 2, "Original A3: 2 squareSensed events")
@@ -621,7 +621,7 @@ import BoardKitTestSupport
     // Feed the retransmit (byte-identical A3).
     let retransmitEvents = hostAdapter.feed(bytes: retransmits[0].data)
     let retransmitSensed = retransmitEvents.compactMap { e -> (String, Bool)? in
-        if case .squareSensed(let sq, let lift, _) = e { return (sq, lift) }
+        if case .squareSensed(let sq, let lift, _) = e { return (sq.algebraic, lift) }
         return nil
     }
     #expect(retransmitSensed.isEmpty,
@@ -654,9 +654,9 @@ import BoardKitTestSupport
 
     // Play a pawn promotion: lift from b2, place on a1 as a bishop.
     // The piece parameter carries the promotion result (bishop).
-    _ = personality.frames(for: .squareSensed(square: "b2", isLift: true,  piece: nil))
+    _ = personality.frames(for: .squareSensed(square: sqr("b2"), isLift: true,  piece: nil))
     let placeFrames = personality.frames(for: .squareSensed(
-        square: "a1", isLift: false,
+        square: sqr("a1"), isLift: false,
         piece: Piece(type: .bishop, color: .white)
     ))
 
@@ -701,14 +701,14 @@ import BoardKitTestSupport
     _ = personality.handleHostWrite(ChessUpAdapter.collectionSessionData())  // mode 5
 
     // Play a promotion move (queen).
-    _ = personality.frames(for: .squareSensed(square: "e7", isLift: true, piece: nil))
+    _ = personality.frames(for: .squareSensed(square: sqr("e7"), isLift: true, piece: nil))
     _ = personality.frames(for: .squareSensed(
-        square: "e8", isLift: false,
+        square: sqr("e8"), isLift: false,
         piece: Piece(type: .queen, color: .white)
     ))
 
     // Next event before 0x21/0x23: both A3 and promo retransmits must fire.
-    let nextFrames = personality.frames(for: .squareSensed(square: "a2", isLift: true, piece: nil))
+    let nextFrames = personality.frames(for: .squareSensed(square: sqr("a2"), isLift: true, piece: nil))
     let a3Retransmits    = nextFrames.filter { $0.data.first == 0xA3 }
     let promoRetransmits = nextFrames.filter { $0.data.first == 0x97 }
     #expect(a3Retransmits.count == 1,    "A3 retransmit before ack")
@@ -741,15 +741,15 @@ import BoardKitTestSupport
     _ = personality.handleHostWrite(ChessUpAdapter.collectionSessionData())  // mode 5
 
     // Normal pawn push e2→e4 (piece is nil — occupancy-only path).
-    _ = personality.frames(for: .squareSensed(square: "e2", isLift: true,  piece: nil))
-    let placeFrames = personality.frames(for: .squareSensed(square: "e4", isLift: false, piece: nil))
+    _ = personality.frames(for: .squareSensed(square: sqr("e2"), isLift: true,  piece: nil))
+    let placeFrames = personality.frames(for: .squareSensed(square: sqr("e4"), isLift: false, piece: nil))
     #expect(!placeFrames.contains { $0.data.first == 0x97 },
             "Normal move must not emit 0x97 promotion frame")
 
     // Pawn move with piece=pawn (not a promotion — still on rank 3).
     let pawnPiece = Piece(type: .pawn, color: .white)
-    _ = personality.frames(for: .squareSensed(square: "d2", isLift: true,  piece: nil))
-    let pawnPlaceFrames = personality.frames(for: .squareSensed(square: "d4", isLift: false, piece: pawnPiece))
+    _ = personality.frames(for: .squareSensed(square: sqr("d2"), isLift: true,  piece: nil))
+    let pawnPlaceFrames = personality.frames(for: .squareSensed(square: sqr("d4"), isLift: false, piece: pawnPiece))
     #expect(!pawnPlaceFrames.contains { $0.data.first == 0x97 },
             "Pawn piece (not promoted) must not emit 0x97")
 }

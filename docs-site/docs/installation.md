@@ -35,7 +35,7 @@ the package that consumes both.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/fianchettochess/BoardKit.git", .upToNextMinor(from: "0.17.0")),
+    .package(url: "https://github.com/fianchettochess/BoardKit.git", .upToNextMinor(from: "0.21.0")),
 ],
 ```
 

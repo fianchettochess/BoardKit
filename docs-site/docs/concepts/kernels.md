@@ -224,8 +224,9 @@ public enum ChessBoardGeometry {
 ```
 
 `flippedSquare` applies the 180° orientation flip used when a player is seated
-on the Black side. The session applies it to incoming `squareSensed.square`
-values when `orientationFlipped` is active; adapters are always stateless with
+on the Black side; it takes an algebraic `String` or a typed `Square`. The
+session applies it to incoming `squareSensed.square` values when
+`orientationFlipped` is active; adapters are always stateless with
 respect to UI orientation preferences.
 
 `boardOccupancyIndex` converts an algebraic square to its file-major index —

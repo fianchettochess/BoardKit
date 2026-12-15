@@ -164,7 +164,7 @@ private func piece(at algebraic: String, in identity: [Piece?]) -> Piece? {
 
     let sensed = events.compactMap { event -> (square: String, isLift: Bool, piece: Piece?)? in
         if case .squareSensed(let sq, let isLift, let piece) = event {
-            return (sq, isLift, piece)
+            return (sq.algebraic, isLift, piece)
         }
         return nil
     }
@@ -200,7 +200,7 @@ private func piece(at algebraic: String, in identity: [Piece?]) -> Piece? {
 @Test func g4LEDEncodeE2PlusE4() throws {
     let expected = Data([0x0A, 0x08, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x08, 0x00])
     let adapter = ChessnutAdapter()
-    let encoded = adapter.encode(.indicateSquares(["e2", "e4"], style: .highlight))
+    let encoded = adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight))
     #expect(encoded == expected)
 }
 
@@ -262,7 +262,7 @@ func classicBatteryChargingAndPercentFromReplies() {
 @Test func g7LEDC4OrientationCanary() throws {
     let expected = Data([0x0A, 0x08, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00])
     let adapter = ChessnutAdapter()
-    let encoded = adapter.encode(.indicateSquares(["c4"], style: .highlight))
+    let encoded = adapter.encode(.indicateSquares([sqr("c4")], style: .highlight))
     #expect(encoded == expected)
 }
 
@@ -393,7 +393,7 @@ func classicBatteryChargingAndPercentFromReplies() {
     // The corrupt frame did not overwrite the baseline: the real lift still shows.
     let after = adapter.feed(bytes: Data(lifted))
     let sensed = after.compactMap { e -> String? in
-        if case .squareSensed(let sq, let lift, _) = e { return "\(lift ? "lift" : "place") \(sq)" }
+        if case .squareSensed(let sq, let lift, _) = e { return "\(lift ? "lift" : "place") \(sq.algebraic)" }
         return nil
     }
     #expect(sensed == ["lift h8"])

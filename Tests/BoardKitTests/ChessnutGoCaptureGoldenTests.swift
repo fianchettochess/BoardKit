@@ -109,7 +109,7 @@ private func line(_ event: BoardEvent) -> String {
     switch event {
     case .identitySnapshot(let identity): return "snapshot \(placement(identity))"
     case .squareSensed(let square, let isLift, let piece):
-        return "\(isLift ? "lift" : "place") \(square) \(piece.map { String(fenLetter($0)) } ?? "-")"
+        return "\(isLift ? "lift" : "place") \(square.algebraic) \(piece.map { String(fenLetter($0)) } ?? "-")"
     case .raw(let data): return "raw " + data.map { String(format: "%02x", $0) }.joined(separator: " ")
     case .ready: return "ready"
     default: return "other \(event)"

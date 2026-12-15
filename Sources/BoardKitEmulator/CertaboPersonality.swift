@@ -82,7 +82,7 @@ public struct CertaboPersonality: BoardPersonality {
     public mutating func frames(for event: BoardEvent) -> [PersonalityFrame] {
         switch event {
         case .squareSensed(let square, let isLift, let piece):
-            applySquareSensed(square: square, isLift: isLift, piece: piece)
+            applySquareSensed(square: square.algebraic, isLift: isLift, piece: piece)
             // Certabo streams continuously; the host adapter debounces via a
             // 3-frame majority-vote history. To guarantee the vote converges:
             //   • 1st identical frame: [prev, prev, curr] → 2:1 majority=prev, no delta

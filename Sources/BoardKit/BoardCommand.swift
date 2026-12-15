@@ -30,10 +30,9 @@ public enum BoardCommand: Sendable {
 
     /// Illuminate a set of squares on the board's LEDs.
     ///
-    /// `squares` is an array of algebraic strings (e.g. `["e2", "e4"]`),
-    /// matching `BoardEvent.squareSensed` — see the note there on why
-    /// squares cross this seam as strings. Callers holding typed `Square`
-    /// values call `.algebraic` first.
+    /// `squares` holds the squares to light, in the board's physical frame,
+    /// typed like `BoardEvent.squareSensed` (algebraic strings before
+    /// BoardKit 0.21.0).
     ///
     /// `style` is advisory. Occupancy-LED adapters (Square Off, DGT
     /// Pegasus) use a single on/off LED per square and ignore the style.
@@ -41,7 +40,7 @@ public enum BoardCommand: Sendable {
     /// `.moveTo` to their respective colour codes.
     ///
     /// To clear all LEDs, pass an empty array.
-    case indicateSquares([String], style: LEDStyle)
+    case indicateSquares([Square], style: LEDStyle)
 
     /// Ask the board's motorised mechanism to physically execute a move.
     ///

@@ -312,7 +312,7 @@ private let g2Bytes = Data([
 
     // Second frame must produce squareSensed deltas (e2 lift, e4 place).
     let sensed = events.compactMap { (event: BoardEvent) -> (String, Bool)? in
-        if case .squareSensed(let sq, let lift, _) = event { return (sq, lift) }
+        if case .squareSensed(let sq, let lift, _) = event { return (sq.algebraic, lift) }
         return nil
     }
     #expect(sensed.count == 2)

@@ -18,7 +18,7 @@ import BoardKitTestSupport
 /// Extract all squareSensed events from a list.
 private func sensed(_ events: [BoardEvent]) -> [(square: String, isLift: Bool, piece: Piece?)] {
     events.compactMap {
-        if case .squareSensed(let sq, let lift, let piece) = $0 { return (sq, lift, piece) }
+        if case .squareSensed(let sq, let lift, let piece) = $0 { return (sq.algebraic, lift, piece) }
         return nil
     }
 }

@@ -110,7 +110,9 @@ public struct SquareOffAdapter: BoardAdapter {
             let event = SquareOffParser.event(from: msg)
             switch event {
             case .fieldUpdate(let square, let isLift):
-                return .squareSensed(square: square, isLift: isLift, piece: nil)
+                // The parser yields only on-board squares.
+                guard let typed = Square(algebraic: square) else { return .raw(Data(msg.wireRepresentation.utf8)) }
+                return .squareSensed(square: typed, isLift: isLift, piece: nil)
             case .boardState(let occupancy):
                 return .occupancySnapshot(occupancy)
             case .newGameReady:
@@ -133,7 +135,7 @@ public struct SquareOffAdapter: BoardAdapter {
             return SquareOffCommand.requestBoardState.data
         case .indicateSquares(let squares, _):
             // style is advisory — Square Off only supports on/off per-square LEDs.
-            return SquareOffCommand.setLeds(squares: squares).data
+            return SquareOffCommand.setLeds(squares: squares.map(\.algebraic)).data
         case .executeMove:
             // QUARANTINE: sendMove ("0#<uci>*") and sendMoveWithComma ("24#<from>,<to>*")
             // are reverse-engineered wire commands with unknown hardware semantics.

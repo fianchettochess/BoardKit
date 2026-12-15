@@ -59,8 +59,8 @@ import BoardKitTestSupport
 
 let sim = SimulatedBoard(capabilities: [.occupancySensing, .pieceIdentity])
 let events = try await sim.executeMove(uci: "e2e4")
-// [squareSensed("e2", isLift: true, piece: Piece(type: .pawn, color: .white)),
-//  squareSensed("e4", isLift: false, piece: Piece(type: .pawn, color: .white))]
+// [squareSensed(e2, isLift: true, piece: Piece(type: .pawn, color: .white)),
+//  squareSensed(e4, isLift: false, piece: Piece(type: .pawn, color: .white))]
 ```
 
 ## License

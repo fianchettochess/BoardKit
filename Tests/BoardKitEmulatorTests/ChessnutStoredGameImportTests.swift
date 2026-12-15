@@ -266,14 +266,14 @@ private func importedGames(_ events: [BoardEvent]) -> [(sans: [String], complete
     // The download's own handshake switches the board into upload mode, where
     // it streams no live frames.
     _ = personality.handleHostWrite(Data([0x21, 0x01, 0x01]))
-    #expect(personality.frames(for: .squareSensed(square: "e2", isLift: true, piece: nil)).isEmpty)
+    #expect(personality.frames(for: .squareSensed(square: sqr("e2"), isLift: true, piece: nil)).isEmpty)
     _ = personality.handleHostWrite(Data([0x21, 0x01, 0x00]))
-    _ = personality.frames(for: .squareSensed(square: "e2", isLift: false, piece: nil))
+    _ = personality.frames(for: .squareSensed(square: sqr("e2"), isLift: false, piece: nil))
 
     _ = runStoredGameImport(adapter: &adapter, personality: &personality)
 
     // After the import completes, a move on the board must reach the host.
-    let live = personality.frames(for: .squareSensed(square: "d2", isLift: true, piece: nil))
+    let live = personality.frames(for: .squareSensed(square: sqr("d2"), isLift: true, piece: nil))
     #expect(!live.isEmpty)
 }
 

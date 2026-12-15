@@ -389,8 +389,8 @@ public struct ChessUpAdapter: BoardAdapter {
             // no colour selection. For per-colour control, use rgbAssistanceData
             // via .custom. See class-level LED colour palette documentation.
             guard squares.count == 2,
-                  let fromIdx = Self.squareToCanonicalIdx(squares[0]),
-                  let toIdx   = Self.squareToCanonicalIdx(squares[1]) else {
+                  let fromIdx = Self.squareToCanonicalIdx(squares[0].algebraic),
+                  let toIdx   = Self.squareToCanonicalIdx(squares[1].algebraic) else {
                 // ChessUp has no general per-square arbitrary-colour LED command:
                 // 0x10 requires the full legal-move list; 0x99 only takes 2 squares.
                 // Return nil so the transport silently skips unsupported calls.
@@ -845,8 +845,8 @@ public struct ChessUpAdapter: BoardAdapter {
             return [.raw(Data(frame))]
         }
 
-        let fromSq = Self.colRowToAlgebraic(col: fromCol, row: fromRow)
-        let toSq   = Self.colRowToAlgebraic(col: toCol,   row: toRow)
+        let fromSq = Square(file: fromCol, rank: fromRow)
+        let toSq   = Square(file: toCol,   rank: toRow)
 
         return [
             .squareSensed(square: fromSq, isLift: true,  piece: nil),

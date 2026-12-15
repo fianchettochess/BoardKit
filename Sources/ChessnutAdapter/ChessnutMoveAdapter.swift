@@ -164,9 +164,8 @@ public struct ChessnutMoveAdapter: BoardAdapter {
     /// must not absorb board frames arriving on `boardState`.
     private var buffers: [NotificationEndpoint: [UInt8]] = [:]
 
-    /// Identity snapshot from the previous board frame.  Nil on startup /
-    /// after `resetFraming()`.  Used to compute lift/place deltas.
-    private var previousIdentity: [Piece?]? = nil
+    /// The previous board frame, its lift/place deltas and first-frame `.ready`.
+    private var tracker = SnapshotTracker()
 
     /// Identity snapshot from the last board frame received.  Read by
     /// `encode(.executeMove(uci:))` to compute the auto-move target position.
@@ -256,7 +255,7 @@ public struct ChessnutMoveAdapter: BoardAdapter {
         case .startSession, .requestState:
             return Data([0x21, 0x01, 0x00])
         case .indicateSquares(let squares, let style):
-            return encodeLED(squares: squares, style: style)
+            return encodeLED(squares: squares.map(\.algebraic), style: style)
         case .executeMove(let uci):
             return encodeExecuteMove(uci: uci)
         case .requestStoredGames:
@@ -295,13 +294,13 @@ public struct ChessnutMoveAdapter: BoardAdapter {
     /// - every endpoint's buffer: clears any mid-frame bytes.  The Move's
     ///   38-byte frames split across BLE's 23-byte default ATT MTU, making
     ///   mid-frame disconnects realistic.
-    /// - `previousIdentity`: cleared so the next frame re-triggers `.ready`
+    /// - `tracker`: reset so the next frame re-triggers `.ready`
     ///   and produces no spurious lift/place deltas.
     /// - `currentIdentity`: cleared so `encode(.executeMove)` does not act
     ///   on a stale position from before the disconnect.
     public mutating func resetFraming() {
         buffers.removeAll()
-        previousIdentity = nil
+        tracker.reset()
         currentIdentity  = nil
     }
 
@@ -431,28 +430,14 @@ public struct ChessnutMoveAdapter: BoardAdapter {
         guard frame[0] == MoveOpcode.boardState, frame.count >= 34 else {
             return [.raw(Data(frame))]
         }
-        let isFirstFrame = (previousIdentity == nil)
-
         // Decode via shared codec. An invalid (0xD–0xF) nibble decodes to an
         // empty square and would read as a lift, so the frame is surfaced as
-        // .raw only and previousIdentity is left as it was.
+        // .raw only and the tracker is left as it was.
         let (identity, hasInvalidNibble) = chessnutDecodeBoard(from: frame, start: 2)
         if hasInvalidNibble { return [.raw(Data(frame))] }
 
-        var events: [BoardEvent] = []
-        events.append(.identitySnapshot(identity))
-
-        if let prev = previousIdentity {
-            events += chessnutDeltaEvents(prev: prev, curr: identity)
-        }
-
-        previousIdentity = identity
-        currentIdentity  = identity
-
-        if isFirstFrame {
-            events.append(.ready)
-        }
-        return events
+        currentIdentity = identity
+        return tracker.update(to: BoardSnapshot(identity: identity))
     }
 
     /// Decode extended response frames (notify on 1b7e8273).

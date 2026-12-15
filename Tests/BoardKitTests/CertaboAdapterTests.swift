@@ -98,7 +98,7 @@ private func occupancySnapshots(from events: [BoardEvent]) -> [[Bool]] {
 /// Extract all squareSensed events.
 private func sensed(from events: [BoardEvent]) -> [(square: String, isLift: Bool, piece: Piece?)] {
     events.compactMap {
-        if case .squareSensed(let sq, let lift, let piece) = $0 { return (sq, lift, piece) }
+        if case .squareSensed(let sq, let lift, let piece) = $0 { return (sq.algebraic, lift, piece) }
         return nil
     }
 }
@@ -119,6 +119,29 @@ private func pieceAt(_ algebraic: String, in identity: [Piece?]) -> Piece? {
 private func isOccupied(_ algebraic: String, in occ: [Bool]) -> Bool {
     guard let idx = fm(algebraic) else { return false }
     return occ[idx]
+}
+
+/// Clearing calibration between frames must not drop the next frame's deltas:
+/// a piece moved across the switch is reported, diffed against the last
+/// calibrated frame (the lift names the calibrated piece, the place has none). The old code diffed an uncalibrated frame against
+/// the last uncalibrated one, of which a calibrated run had none, so the move
+/// was lost and the session's board went stale.
+@Test func clearingCalibrationDiffsAgainstLastCalibratedFrame() throws {
+    let startTags = standardStartTags()
+    var adapter = CertaboAdapter(calibration: CertaboCalibration.learn(from: [startTags]))
+    _ = adapter.feed(bytes: rfidFrameData(startTags))
+
+    // e2 -> e4 while still calibrated is not under test; move it after clearing.
+    adapter.calibration = nil
+    var moved = startTags
+    moved[36] = moved[52]   // e4 (stream index 8*(7-3)+4)
+    moved[52] = .zero       // e2
+    var events: [BoardEvent] = []
+    for _ in 0..<3 { events += adapter.feed(bytes: rfidFrameData(moved)) }
+    let d = sensed(from: events)
+    #expect(d.count == 2)
+    #expect(d.first?.square == "e2" && d.first?.isLift == true && d.first?.piece == Piece(type: .pawn, color: .white))
+    #expect(d.last?.square == "e4" && d.last?.isLift == false && d.last?.piece == nil)
 }
 
 // MARK: - Standard calibration fixture
@@ -159,7 +182,7 @@ private func standardStartTags() -> [CertaboTagID] {
 @Test func f1ClassicLEDE2E4() {
     let expected = Data([0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x10, 0x00])
     let adapter = CertaboAdapter()
-    let result = adapter.encode(.indicateSquares(["e2", "e4"], style: .highlight))
+    let result = adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight))
     #expect(result == expected)
 }
 
@@ -176,7 +199,7 @@ private func standardStartTags() -> [CertaboTagID] {
 @Test func f2ClassicLEDCornersA1H8() {
     let expected = Data([0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01])
     let adapter = CertaboAdapter()
-    let result = adapter.encode(.indicateSquares(["a1", "h8"], style: .highlight))
+    let result = adapter.encode(.indicateSquares([sqr("a1"), sqr("h8")], style: .highlight))
     #expect(result == expected)
 }
 
@@ -201,7 +224,7 @@ private func standardStartTags() -> [CertaboTagID] {
     let rank2: [String] = ["a2","b2","c2","d2","e2","f2","g2","h2"]
     let rank1: [String] = ["a1","b1","c1","d1","e1","f1","g1","h1"]
     let squares = rank8 + rank7 + ["d6"] + ["d3"] + rank2 + rank1
-    let result = adapter.encode(.indicateSquares(squares, style: .highlight))
+    let result = adapter.encode(.indicateSquares(squares.map(sqr), style: .highlight))
     #expect(result == expected)
 }
 
@@ -219,7 +242,7 @@ private func standardStartTags() -> [CertaboTagID] {
     for file in ["a","b","c","d","e","f","g","h"] {
         for rank in 1...8 { all.append("\(file)\(rank)") }
     }
-    let result = adapter.encode(.indicateSquares(all, style: .highlight))
+    let result = adapter.encode(.indicateSquares(all.map(sqr), style: .highlight))
     #expect(result == Data(repeating: 0xFF, count: 8))
 }
 
@@ -328,7 +351,7 @@ private func standardStartTags() -> [CertaboTagID] {
     #expect(isOccupied("a1", in: occ), "a1 must be occupied")
 
     // After L line: LED encoding must use classic 8-byte format.
-    let ledResult = adapter.encode(.indicateSquares(["e2", "e4"], style: .highlight))
+    let ledResult = adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight))
     #expect(ledResult?.count == 8, "After L line, LED command must be 8 bytes")
 }
 
@@ -398,7 +421,7 @@ private func standardStartTags() -> [CertaboTagID] {
     // Inject D line to set RGB mode.
     _ = adapter.feed(bytes: "D\r\n".data(using: .ascii)!)
 
-    let result = adapter.encode(.indicateSquares(["e2", "e4"], style: .highlight))
+    let result = adapter.encode(.indicateSquares([sqr("e2"), sqr("e4")], style: .highlight))
     guard let frame = result else {
         Issue.record("Expected non-nil LED command")
         return
@@ -422,7 +445,7 @@ private func standardStartTags() -> [CertaboTagID] {
     _ = adapter.feed(bytes: "D\r\n".data(using: .ascii)!)
 
     // d4, e4, d5, e5 (classic byte pattern 00 00 00 18 18 00 00 00)
-    let result = adapter.encode(.indicateSquares(["d4","e4","d5","e5"], style: .highlight))
+    let result = adapter.encode(.indicateSquares([sqr("d4"),sqr("e4"),sqr("d5"),sqr("e5")], style: .highlight))
     guard let frame = result else { Issue.record("Expected non-nil"); return }
     #expect(frame.count == 247)
 
@@ -1005,8 +1028,8 @@ private func standardStartTags() -> [CertaboTagID] {
 @Test func rotationClassicLED() {
     // With rotate180, asking for e4 should light d5 (the 180°-rotated square).
     let adapter = CertaboAdapter(rotate180: true)
-    let normal = CertaboAdapter().encode(.indicateSquares(["e4"], style: .highlight))
-    let rotated = adapter.encode(.indicateSquares(["e4"], style: .highlight))
+    let normal = CertaboAdapter().encode(.indicateSquares([sqr("e4")], style: .highlight))
+    let rotated = adapter.encode(.indicateSquares([sqr("e4")], style: .highlight))
     #expect(normal != rotated, "Rotated LED must differ from normal")
 
     // d5: rank=4, file=3 → byte[7-4]=byte[3], bit 1<<3=0x08
@@ -1343,4 +1366,25 @@ func certaboFramerResyncBoundsBufferWithoutLF(_ garbage: Data) {
     let validFrame = Data("\r\n:255 255 0 0 0 0 255 255\r\n".utf8)
     let events = adapter.feed(bytes: validFrame)
     #expect(events.contains { if case .occupancySnapshot = $0 { return true }; return false })
+}
+
+// MARK: - Delta order (Fianchetto-vqg62, Fianchetto-0yp)
+
+/// Gates: a voted frame that holds a whole move reports every lift before any
+/// place, the order a hand moves pieces, as the other identity boards do.
+/// Breaks if: Certabo diffs frames on its own again and reports squares in
+/// file order, so Ng1-f3 reads as f3 placed before g1 lifted.
+/// User loses: when the majority vote settles a move in one frame, the
+/// occupancy inference sees the knight land before it left and stalls or
+/// misreads the move.
+@Test func certaboVotedMoveReportsLiftsBeforePlaces() {
+    let start = standardStartTags()
+    var adapter = CertaboAdapter(calibration: CertaboCalibration.learn(from: [start]))
+    for _ in 0..<3 { _ = adapter.feed(bytes: rfidFrameData(start)) }
+    var moved = start
+    moved[45] = moved[62]   // stream 62 = g1, stream 45 = f3
+    moved[62] = .zero
+    var events: [BoardEvent] = []
+    for _ in 0..<3 { events += adapter.feed(bytes: rfidFrameData(moved)) }
+    #expect(sensed(from: events).map { "\($0.isLift ? "lift" : "place") \($0.square)" } == ["lift g1", "place f3"])
 }

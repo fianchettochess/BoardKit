@@ -195,36 +195,6 @@ func millenniumLEDFrame(squares: [String], frameSlotTime: UInt8 = 0x0F,
     return millenniumBuildFrame(ascii)
 }
 
-// MARK: - Delta events (internal)
-
-/// Compute squareSensed lift/place deltas between two consecutive identity snapshots.
-/// Both arrays are file-major (a1=0 … h8=63).
-func millenniumDeltaEvents(prev: [Piece?], curr: [Piece?]) -> [BoardEvent] {
-    // Every lift in the frame before any place, as a hand moves pieces: a
-    // capture that lands inside one frame reads lift, lift, place instead of
-    // the mover arriving before it left. (Fianchetto-0yp)
-    var lifts: [BoardEvent] = []
-    var places: [BoardEvent] = []
-    let files = Array("abcdefgh")
-    for file in 0..<8 {
-        for rank in 0..<8 {
-            let idx = ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rank))
-            guard prev[idx] != curr[idx] else { continue }
-            let square = "\(files[file])\(rank + 1)"
-            // An occupied square whose piece changed is both: a capture fast
-            // enough that the board never reported the square empty
-            // (Kxa1 on a Chessnut Go, 2026-10-29).
-            if let lifted = prev[idx] {
-                lifts.append(.squareSensed(square: square, isLift: true, piece: lifted))
-            }
-            if let placed = curr[idx] {
-                places.append(.squareSensed(square: square, isLift: false, piece: placed))
-            }
-        }
-    }
-    return lifts + places
-}
-
 // MARK: - Frame length table (internal)
 
 /// Expected frame length in chars (including 2-char Chk) per frame-type char.
@@ -277,8 +247,8 @@ public struct MillenniumAdapter: BoardAdapter {
     /// Parity-stripped receive buffer (7-bit ASCII values).
     private var rawBuffer: [UInt8] = []
 
-    /// Previous decoded identity array for delta computation. nil = first frame.
-    private var previousIdentity: [Piece?]? = nil
+    /// The previous s-frame, its lift/place deltas and first-frame `.ready`.
+    private var tracker = SnapshotTracker()
 
     /// Raw payload of the previous frame, kept so the previous identity can be
     /// re-decoded when the orientation changes between two frames.
@@ -381,7 +351,7 @@ public struct MillenniumAdapter: BoardAdapter {
             if squares.isEmpty { return MillenniumAdapter.encodeLEDOff() }
             // Each square → 4 corner LEDs. slotTime=0x0F (61 ms/slot), solid on.
             // Style is advisory; corner grid has no per-square colour in base protocol.
-            return millenniumLEDFrame(squares: squares, frameSlotTime: 0x0F,
+            return millenniumLEDFrame(squares: squares.map(\.algebraic), frameSlotTime: 0x0F,
                                       ledPattern: 0xFF, isRotated: isRotated)
         case .executeMove:
             return nil   // Millennium boards are not motorised.
@@ -476,7 +446,6 @@ public struct MillenniumAdapter: BoardAdapter {
     private mutating func processSFrame(_ frame: [UInt8]) -> [BoardEvent] {
         guard frame.count == 67, frame[0] == UInt8(ascii: "s") else { return [] }
         let payload = Array(frame[1...64])   // 64 piece chars
-        let isFirstFrame = (previousIdentity == nil)
 
         // Detect orientation by exact-matching the full 64-char payload against
         // the two canonical start-position signatures (native / reversed).
@@ -494,16 +463,11 @@ public struct MillenniumAdapter: BoardAdapter {
         // what changed on the board, not a flip of every square.
         // (Fianchetto-hdip.7)
         if wasRotated != isRotated, let prevPayload = previousPayload {
-            previousIdentity = decodeIdentity(prevPayload, rotated: isRotated)
+            tracker.replacePrevious(BoardSnapshot(identity: decodeIdentity(prevPayload, rotated: isRotated)))
         }
 
-        var events: [BoardEvent] = []
-        events.append(.identitySnapshot(identity))
-        if let prev = previousIdentity { events += millenniumDeltaEvents(prev: prev, curr: identity) }
-        previousIdentity = identity
         previousPayload = payload
-        if isFirstFrame { events.append(.ready) }
-        return events
+        return tracker.update(to: BoardSnapshot(identity: identity))
     }
 
     private func decodeIdentity(_ payload: [UInt8], rotated: Bool) -> [Piece?] {
@@ -543,7 +507,7 @@ public struct MillenniumAdapter: BoardAdapter {
     /// for the first frame on the new link.
     public mutating func resetFraming() {
         rawBuffer = []
-        previousIdentity = nil
+        tracker.reset()
         previousPayload = nil
     }
 }

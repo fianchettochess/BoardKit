@@ -614,19 +614,9 @@ public struct CertaboAdapter: BoardAdapter {
     /// Ring buffer of up to 3 recent occupancy frames for debounce.
     private var occupancyHistory: [[Bool]] = []
 
-    /// Last emitted file-major identity array. Used for `squareSensed` diffs.
-    /// `nil` until the first frame is processed.
-    private var previousIdentity: [Piece?]? = nil
-
-    /// File-major squares that held an unmapped tag in the last calibrated
-    /// frame: occupied, but identity is `nil`.
-    private var previousUnknownSquares: Set<Int> = []
-
-    /// Last emitted file-major occupancy array (occupancy boards + uncalibrated RFID).
-    private var previousOccupancy: [Bool]? = nil
-
-    /// `true` after the first `.ready` event has been emitted.
-    private var hasEmittedReady: Bool = false
+    /// The last emitted board reading (identity, identity with unknown tags,
+    /// or occupancy), its `squareSensed` deltas and first-frame `.ready`.
+    private var tracker = SnapshotTracker()
 
     // MARK: - BoardAdapter conformance
 
@@ -698,8 +688,9 @@ public struct CertaboAdapter: BoardAdapter {
         case .startSession, .requestState:
             return nil  // no handshake needed; board streams on port open
         case .indicateSquares(let squares, _):
-            return ledType == .rgb ? encodeRGBLED(squares: squares)
-                                   : encodeClassicLED(squares: squares)
+            let names = squares.map(\.algebraic)
+            return ledType == .rgb ? encodeRGBLED(squares: names)
+                                   : encodeClassicLED(squares: names)
         case .executeMove:
             return nil  // not motorised
         case .requestStoredGames:
@@ -730,11 +721,8 @@ public struct CertaboAdapter: BoardAdapter {
         frameAccumulator.removeAll()
         rfidHistory.removeAll()
         occupancyHistory.removeAll()
-        previousIdentity = nil
-        previousUnknownSquares = []
-        previousOccupancy = nil
+        tracker.reset()
         lastVotedTags = nil
-        hasEmittedReady = false
     }
 
     // MARK: - Frame scanner
@@ -889,11 +877,9 @@ public struct CertaboAdapter: BoardAdapter {
     }
 
     private mutating func emitRFIDEvents(voted: [CertaboTagID]) -> [BoardEvent] {
-        let isFirst = !hasEmittedReady
-
         // Build file-major identity array, applying optional rotation.
         var identity = [Piece?](repeating: nil, count: 64)
-        var unknownSquares: Set<Int> = []
+        var unknownSquares: Set<Square> = []
         var occupancy = [Bool](repeating: false, count: 64)
 
         for streamIdx in 0..<64 {
@@ -907,11 +893,11 @@ public struct CertaboAdapter: BoardAdapter {
                 if let piece = cal.piece(for: tagID) {
                     identity[fm] = piece
                     occupancy[fm] = true
-                } else {
+                } else if let square = ChessBoardGeometry.square(atFileMajor: fm) {
                     // D6: non-empty unmapped tag → unknown; collapses to nil at
                     // FEN boundary. Session uses lastVotedTags to prompt recal.
                     occupancy[fm] = true
-                    unknownSquares.insert(fm)
+                    unknownSquares.insert(square)
                 }
             } else {
                 // Uncalibrated: record occupancy from non-empty tag.
@@ -919,47 +905,21 @@ public struct CertaboAdapter: BoardAdapter {
             }
         }
 
-        var events: [BoardEvent] = []
-
-        if calibration != nil {
-            // ── Calibrated path ──────────────────────────────────────────────
-            // An unknown tag has no identity, and nil in an identity snapshot means
-            // empty: the session would read an occupied square as vacated. A frame
-            // holding one reports what it knows for certain, its occupancy.
-            events.append(unknownSquares.isEmpty ? .identitySnapshot(identity) : .occupancySnapshot(occupancy))
-            if let prev = previousIdentity {
-                events += squareSensedDeltas(
-                    previous: prev, current: identity,
-                    previousUnknown: previousUnknownSquares, currentUnknown: unknownSquares)
-            }
-            // D6: unknown tags signal re-calibration need. Session reads
-            // lastVotedTags (already updated in processRFIDTokens) to build
-            // the prompt. No .raw emission — .raw is for capture-log research.
-            previousIdentity = identity
-            previousUnknownSquares = unknownSquares
-        } else {
-            // ── Uncalibrated path ─────────────────────────────────────────────
-            // Emit occupancy events. Session reads lastVotedTags (already
-            // updated in processRFIDTokens) to drive the calibration UX.
-            events.append(.occupancySnapshot(occupancy))
-            if let prev = previousOccupancy {
-                events += occupancyDeltas(previous: prev, current: occupancy)
-            }
-            previousOccupancy = occupancy
-            // Keep previousIdentity = nil so the first calibrated frame after
-            // calibration injection skips delta emission (no phantom place events).
-            // An all-nil array here would look like a valid prior snapshot and
-            // trigger up to 32 spurious .squareSensed(place) events.
-            previousIdentity = nil
-            previousUnknownSquares = []
-        }
-
-        if isFirst {
-            hasEmittedReady = true
-            events.append(.ready)
-        }
-
-        return events
+        // Calibrated: an unknown tag has no identity, and nil in an identity
+        // snapshot means empty, so the tracker reports a frame holding one by
+        // its occupancy, and reports changes on such a square without a piece.
+        // No .raw emission — .raw is for capture-log research; the session
+        // reads lastVotedTags (already updated in processRFIDTokens) to build
+        // the re-calibration prompt.
+        //
+        // Uncalibrated: occupancy only; the session reads lastVotedTags to
+        // drive the calibration UX. When calibration is set or cleared between
+        // two frames, the next frame diffs against the last one by occupancy,
+        // so the switch itself reports nothing.
+        let snapshot = calibration != nil
+            ? BoardSnapshot(identity: identity, unknown: unknownSquares)
+            : BoardSnapshot(occupancy: occupancy)
+        return tracker.update(to: snapshot)
     }
 
     // MARK: - Occupancy frame processing
@@ -1017,70 +977,7 @@ public struct CertaboAdapter: BoardAdapter {
     }
 
     private mutating func emitOccupancyEvents(voted: [Bool]) -> [BoardEvent] {
-        let isFirst = !hasEmittedReady
-        var events: [BoardEvent] = []
-        events.append(.occupancySnapshot(voted))
-        if let prev = previousOccupancy {
-            events += occupancyDeltas(previous: prev, current: voted)
-        }
-        previousOccupancy = voted
-        if isFirst {
-            hasEmittedReady = true
-            events.append(.ready)
-        }
-        return events
-    }
-
-    // MARK: - Delta helpers
-
-    /// `previousUnknown` / `currentUnknown` mark squares holding an unmapped
-    /// tag (occupied, identity `nil`). Such a square cannot be told apart from a
-    /// lift or placement by identity alone, so only a real occupancy change is
-    /// reported there, with no piece.
-    private func squareSensedDeltas(
-        previous: [Piece?], current: [Piece?],
-        previousUnknown: Set<Int>, currentUnknown: Set<Int>
-    ) -> [BoardEvent] {
-        var events: [BoardEvent] = []
-        for fm in 0..<64 {
-            let p = previous[fm]; let c = current[fm]
-            let sq = Self.fileMajorToAlgebraic(fm)
-            if previousUnknown.contains(fm) || currentUnknown.contains(fm) {
-                let wasOccupied = p != nil || previousUnknown.contains(fm)
-                let isOccupied = c != nil || currentUnknown.contains(fm)
-                if wasOccupied != isOccupied {
-                    events.append(.squareSensed(square: sq, isLift: wasOccupied, piece: nil))
-                }
-                continue
-            }
-            guard p != c else { continue }
-            if p == nil {
-                // empty → occupied: place event.
-                events.append(.squareSensed(square: sq, isLift: false, piece: c))
-            } else if c == nil {
-                // occupied → empty: lift event.
-                events.append(.squareSensed(square: sq, isLift: true,  piece: p))
-            } else {
-                // occupied → occupied (different piece): lift old piece, then place new piece.
-                // Reachable via the 3-frame majority-vote tie-break: a capture sequence
-                // (pawn@e5 → empty → knight@e5) votes to a direct pawn→knight transition
-                // with no empty intermediate. Emit both events so the delta channel
-                // stays consistent with the accompanying identitySnapshot.
-                events.append(.squareSensed(square: sq, isLift: true,  piece: p))
-                events.append(.squareSensed(square: sq, isLift: false, piece: c))
-            }
-        }
-        return events
-    }
-
-    private func occupancyDeltas(previous: [Bool], current: [Bool]) -> [BoardEvent] {
-        var events: [BoardEvent] = []
-        for fm in 0..<64 {
-            guard previous[fm] != current[fm] else { continue }
-            let sq = Self.fileMajorToAlgebraic(fm)
-            events.append(.squareSensed(square: sq, isLift: previous[fm], piece: nil))
-        }
-        return events
+        tracker.update(to: BoardSnapshot(occupancy: voted))
     }
 
     // MARK: - LED encoding
@@ -1172,14 +1069,5 @@ public struct CertaboAdapter: BoardAdapter {
     static func rotateFileMajor180(_ fm: Int) -> Int {
         let s = fileMajorToStreamIndex(fm)
         return streamIndexToFileMajor(63 - s)
-    }
-
-    /// Algebraic notation for a file-major index.
-    static func fileMajorToAlgebraic(_ fm: Int) -> String {
-        let sq = ChessBoardGeometry.square(atFileMajor: fm) ?? Square(file: 0, rank: 0)
-        let file = sq.file, rank = sq.rank
-        // square(atFileMajor:) already bounds file to 0...7.
-        let fileChar = Character(UnicodeScalar(UInt8(97 + file)))
-        return "\(fileChar)\(rank + 1)"
     }
 }

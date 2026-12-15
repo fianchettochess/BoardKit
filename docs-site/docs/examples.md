@@ -56,9 +56,10 @@ func testCaptureSendsThreeEvents() async throws {
     // Normal capture: lift mover, lift captured, place mover.
     XCTAssertEqual(events.count, 3)
 
-    guard case .squareSensed("c4", isLift: true, piece: nil) = events[0],
-          case .squareSensed("f7", isLift: true, piece: nil) = events[1],
-          case .squareSensed("f7", isLift: false, piece: nil) = events[2]
+    let c4 = Square(algebraic: "c4")!, f7 = Square(algebraic: "f7")!
+    guard case .squareSensed(c4, isLift: true, piece: nil) = events[0],
+          case .squareSensed(f7, isLift: true, piece: nil) = events[1],
+          case .squareSensed(f7, isLift: false, piece: nil) = events[2]
     else { XCTFail("Unexpected event sequence"); return }
 }
 ```
@@ -75,7 +76,7 @@ func handleBoardEvent(
     position: inout Position
 ) {
     guard case .squareSensed(let square, let isLift, _) = event else { return }
-    let feedback = inference.handle(square: square, isLift: isLift)
+    let feedback = inference.handle(square: square.algebraic, isLift: isLift)
 
     switch feedback {
     case .pieceLifted(let sq):
@@ -170,7 +171,7 @@ showBanner("Play \(gate.san) on the board")   // gate.san == "Nf3"
 
 for await event in transport.events {
     guard case .squareSensed(let sq, let isLift, _) = event else { continue }
-    switch gate.feed(square: sq, isLift: isLift) {
+    switch gate.feed(square: sq.algebraic, isLift: isLift) {
     case .inProgress:
         break
     case .executed:
@@ -210,15 +211,14 @@ if let plies = BoardTakebackDetector.pliesToUndo(
 import BoardKit
 
 // When the player is seated on the Black side, flip every incoming square.
-func normalise(square: String, orientationFlipped: Bool) -> String {
-    guard orientationFlipped else { return square }
-    return ChessBoardGeometry.flippedSquare(square) ?? square
+func normalise(square: Square, orientationFlipped: Bool) -> Square {
+    orientationFlipped ? ChessBoardGeometry.flippedSquare(square) : square
 }
 
 for await event in transport.events {
     guard case .squareSensed(let raw, let isLift, let piece) = event else { continue }
     let sq = normalise(square: raw, orientationFlipped: sessionIsFlipped)
-    let feedback = inference.handle(square: sq, isLift: isLift)
+    let feedback = inference.handle(square: sq.algebraic, isLift: isLift)
     // ...
 }
 ```

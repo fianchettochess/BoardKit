@@ -28,6 +28,13 @@ public enum ChessBoardGeometry {
         return "\(flippedFile)\(flippedRank)"
     }
 
+    /// Apply a 180° board rotation to a square. a1 ↔ h8, e4 ↔ d5, etc. The
+    /// typed form of `flippedSquare(_: String)`, for `BoardEvent.squareSensed`
+    /// and `BoardCommand.indicateSquares`.
+    public static func flippedSquare(_ square: Square) -> Square {
+        Square(file: 7 - square.file, rank: 7 - square.rank)
+    }
+
     /// Convert a square like "e4" to the board's file-major occupancy index
     /// (a1=0, a2=1, …, a8=7, b1=8, … h8=63). Nil for malformed input.
     public static func boardOccupancyIndex(for square: String) -> Int? {

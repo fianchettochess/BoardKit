@@ -60,7 +60,7 @@ private func flickerIsToggleRateInsideTheWindow(_ c: ToggleCase) {
 /// forever on a square that has gone quiet.
 @Test func settledMeansQuietForTheSpan() {
     var monitor = SquareToggleMonitor()
-    monitor.record(.squareSensed(square: "e4", isLift: false, piece: nil), at: 2.0)
+    monitor.record(.squareSensed(square: sqr("e4"), isLift: false, piece: nil), at: 2.0)
     monitor.record(.occupancySnapshot([Bool](repeating: false, count: 64)), at: 2.3)
     #expect(!monitor.isSettled("e4", for: 0.5, at: 2.4))
     #expect(monitor.isSettled("e4", for: 0.5, at: 2.5))

@@ -142,8 +142,8 @@ let sim = SimulatedBoard(
 
 // Apply a move and get the physical lift/place events.
 let events = try await sim.executeMove(uci: "e2e4")
-// [squareSensed("e2", isLift: true, piece: Piece(type: .pawn, color: .white)),
-//  squareSensed("e4", isLift: false, piece: Piece(type: .pawn, color: .white))]
+// [squareSensed(e2, isLift: true, piece: Piece(type: .pawn, color: .white)),
+//  squareSensed(e4, isLift: false, piece: Piece(type: .pawn, color: .white))]
 
 // Emit a full snapshot.
 let snapshot = await sim.boardSnapshot()

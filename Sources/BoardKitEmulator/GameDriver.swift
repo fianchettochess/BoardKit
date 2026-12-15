@@ -343,8 +343,9 @@ public actor GameDriver {
             if paced, event.delayBeforeMs > 0 {
                 try? await Task.sleep(nanoseconds: UInt64(event.delayBefore * 1_000_000_000))
             }
+            guard let square = Square(algebraic: event.square) else { continue }
             let frames = personality.frames(
-                for: .squareSensed(square: event.square, isLift: event.isLift, piece: event.piece)
+                for: .squareSensed(square: square, isLift: event.isLift, piece: event.piece)
             )
             if !frames.isEmpty { onFrames?(frames) }
         }

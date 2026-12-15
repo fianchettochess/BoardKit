@@ -6,8 +6,7 @@ import Foundation
 import Testing
 import ChessCore
 import BoardKit
-@testable import ChessnutAdapter
-@testable import MillenniumAdapter
+import ChessnutAdapter
 
 private let blackKing = Piece(type: .king, color: .black)
 private let whiteRook = Piece(type: .rook, color: .white)
@@ -15,7 +14,7 @@ private let whiteRook = Piece(type: .rook, color: .white)
 private func sensed(_ events: [BoardEvent]) -> [String] {
     events.compactMap {
         guard case .squareSensed(let square, let isLift, let piece) = $0 else { return nil }
-        return "\(isLift ? "lift" : "place") \(square) \(piece.map { "\($0.color) \($0.type)" } ?? "-")"
+        return "\(isLift ? "lift" : "place") \(square.algebraic) \(piece.map { "\($0.color) \($0.type)" } ?? "-")"
     }
 }
 
@@ -31,26 +30,19 @@ private func sensed(_ events: [BoardEvent]) -> [String] {
     #expect(sensed(adapter.feed(bytes: bytes(afterHex))) == ["lift a1 white rook", "place a1 black king"])
 }
 
-@Test(arguments: [true, false])
-func swapEmitsLiftThenPlace(chessnut: Bool) {
+@Test func swapEmitsLiftThenPlace() {
     var prev = [Piece?](repeating: nil, count: 64)
     var curr = prev
     prev[0] = whiteRook      // a1
     curr[0] = blackKing
     prev[9] = blackKing      // b2: unchanged king elsewhere is not an event
     curr[9] = blackKing
-    let events = chessnut
-        ? chessnutDeltaEvents(prev: prev, curr: curr)
-        : millenniumDeltaEvents(prev: prev, curr: curr)
+    let events = BoardSnapshot.deltas(from: BoardSnapshot(identity: prev), to: BoardSnapshot(identity: curr))
     #expect(sensed(events) == ["lift a1 white rook", "place a1 black king"])
 }
 
-@Test(arguments: [true, false])
-func unchangedPieceIsSilent(chessnut: Bool) {
+@Test func unchangedPieceIsSilent() {
     var board = [Piece?](repeating: nil, count: 64)
     board[0] = whiteRook
-    let events = chessnut
-        ? chessnutDeltaEvents(prev: board, curr: board)
-        : millenniumDeltaEvents(prev: board, curr: board)
-    #expect(events.isEmpty)
+    #expect(BoardSnapshot.deltas(from: BoardSnapshot(identity: board), to: BoardSnapshot(identity: board)).isEmpty)
 }

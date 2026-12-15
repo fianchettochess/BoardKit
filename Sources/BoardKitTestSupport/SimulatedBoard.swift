@@ -126,8 +126,8 @@ public actor SimulatedBoard {
         let withPiece = _capabilities.contains(.pieceIdentity)
         var events: [BoardEvent] = []
 
-        let fromSq  = move.from.algebraic
-        let toSq    = move.to.algebraic
+        let fromSq  = move.from
+        let toSq    = move.to
         let moverPiece: Piece? = withPiece ? position[move.from] : nil
 
         if move.isCastling {
@@ -137,8 +137,8 @@ public actor SimulatedBoard {
             let (rookFromFile, rookToFile): (Int, Int) = move.to.file == 6
                 ? (7, 5)   // kingside:  h-file → f-file
                 : (0, 3)   // queenside: a-file → d-file
-            let rookFromSq = Square(file: rookFromFile, rank: rank).algebraic
-            let rookToSq   = Square(file: rookToFile,   rank: rank).algebraic
+            let rookFromSq = Square(file: rookFromFile, rank: rank)
+            let rookToSq   = Square(file: rookToFile,   rank: rank)
             let rookPiece: Piece? = withPiece ? position[Square(file: rookFromFile, rank: rank)] : nil
 
             events.append(.squareSensed(square: fromSq,    isLift: true,  piece: moverPiece))
@@ -151,7 +151,7 @@ public actor SimulatedBoard {
         if move.isEnPassant {
             // En passant: capturing pawn lifts, captured pawn (same rank as
             // mover's from, same file as mover's to) lifts, mover places.
-            let capturedSq = Square(file: move.to.file, rank: move.from.rank).algebraic
+            let capturedSq = Square(file: move.to.file, rank: move.from.rank)
             let capturedPiece: Piece? = withPiece
                 ? position[Square(file: move.to.file, rank: move.from.rank)]
                 : nil
