@@ -981,7 +981,7 @@ public struct CertaboAdapter: BoardAdapter {
             let rank = 7 - k   // 0-indexed: k=0 → rank-8 → index 7; k=7 → rank-1 → index 0
             for file in 0..<8 {
                 let bit = mask & (1 << (7 - file))   // MSB = a-file
-                let fm = file * 8 + rank
+                let fm = ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rank))
                 frame[fm] = bit != 0
             }
         }
@@ -1159,14 +1159,13 @@ public struct CertaboAdapter: BoardAdapter {
     public static func streamIndexToFileMajor(_ i: Int) -> Int {
         let file = i % 8
         let rank = 7 - i / 8
-        return file * 8 + rank
+        return ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rank))
     }
 
     /// Convert file-major index (a1=0, h8=63) to stream index (0=a8, 63=h1).
     static func fileMajorToStreamIndex(_ fm: Int) -> Int {
-        let file = fm / 8
-        let rank = fm % 8
-        return (7 - rank) * 8 + file
+        guard let sq = ChessBoardGeometry.square(atFileMajor: fm) else { return 0 }
+        return (7 - sq.rank) * 8 + sq.file
     }
 
     /// Rotate a file-major index 180°: `i → 63 − i` in stream space.
@@ -1177,11 +1176,10 @@ public struct CertaboAdapter: BoardAdapter {
 
     /// Algebraic notation for a file-major index.
     static func fileMajorToAlgebraic(_ fm: Int) -> String {
-        let file = fm / 8
-        let rank = fm % 8
-        // Clamp with the non-failable UInt8 scalar initializer so this static
-        // helper cannot trap on an out-of-range file from a direct caller.
-        let fileChar = Character(UnicodeScalar(UInt8(97 + min(max(file, 0), 7))))
+        let sq = ChessBoardGeometry.square(atFileMajor: fm) ?? Square(file: 0, rank: 0)
+        let file = sq.file, rank = sq.rank
+        // square(atFileMajor:) already bounds file to 0...7.
+        let fileChar = Character(UnicodeScalar(UInt8(97 + file)))
         return "\(fileChar)\(rank + 1)"
     }
 }

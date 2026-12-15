@@ -78,21 +78,19 @@ public enum BoardCorrectionPlanner {
         // empty). Squares whose occupancy already agrees are never touched.
         var needsPlace: [(square: String, piece: Piece)] = []
         var needsRemove: [String] = []
-        for file in 0..<8 {
-            for rank in 0..<8 {
-                let boardIndex = file * 8 + rank          // board's file-major frame
-                if expectedOccupancy[boardIndex] == boardOccupancy[boardIndex] { continue }
-                let name = squareName(file: file, rank: rank)
-                let appIndex = rank * 8 + file            // Position's rank-major frame
-                if expectedOccupancy[boardIndex] {
-                    // Expected has a piece here, board doesn't → place it. Identity
-                    // comes straight from the expected Position.
-                    if let piece = expected.board[appIndex] {
-                        needsPlace.append((name, piece))
-                    }
-                } else {
-                    needsRemove.append(name)
+        let expectedPieces = ChessBoardGeometry.fileMajorPieces(of: expected)
+        for boardIndex in 0..<64 {
+            if expectedOccupancy[boardIndex] == boardOccupancy[boardIndex] { continue }
+            guard let square = ChessBoardGeometry.square(atFileMajor: boardIndex) else { continue }
+            let name = squareName(file: square.file, rank: square.rank)
+            if expectedOccupancy[boardIndex] {
+                // Expected has a piece here, board doesn't → place it. Identity
+                // comes straight from the expected Position.
+                if let piece = expectedPieces[boardIndex] {
+                    needsPlace.append((name, piece))
                 }
+            } else {
+                needsRemove.append(name)
             }
         }
 

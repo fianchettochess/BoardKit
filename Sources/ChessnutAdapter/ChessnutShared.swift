@@ -93,7 +93,7 @@ func chessnutFENCodeForPiece(_ piece: Piece?) -> UInt8 {
 func chessnutProtocolSquareToFileMajor(_ s: Int) -> Int {
     let file = 7 - (s % 8)
     let rank = 7 - (s / 8)   // 0-indexed
-    return file * 8 + rank
+    return ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rank))
 }
 
 // MARK: - Board-byte codec (32 bytes ↔ 64-element file-major identity)
@@ -170,7 +170,7 @@ func chessnutDeltaEvents(prev: [Piece?], curr: [Piece?]) -> [BoardEvent] {
     let files = Array("abcdefgh")
     for file in 0..<8 {
         for rank in 0..<8 {
-            let idx = file * 8 + rank   // file-major: a1=0…h8=63
+            let idx = ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rank))
             guard prev[idx] != curr[idx] else { continue }
             let square = "\(files[file])\(rank + 1)"
             // An occupied square whose piece changed is both: a capture fast

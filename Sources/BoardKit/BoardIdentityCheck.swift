@@ -49,11 +49,10 @@ public enum BoardIdentityCheck {
     /// on. A square read as nil (empty or unreadable) is not judged.
     public static func agrees(_ position: Position, sensed: [Piece?]) -> Bool {
         guard sensed.count == 64 else { return true }
-        for file in 0..<8 {
-            for rank in 0..<8 {
-                if let reported = sensed[file * 8 + rank],
-                   position[Square(file: file, rank: rank)] != reported { return false }
-            }
+        for index in 0..<64 {
+            if let reported = sensed[index],
+               let square = ChessBoardGeometry.square(atFileMajor: index),
+               position[square] != reported { return false }
         }
         return true
     }

@@ -33,9 +33,7 @@ public struct PegasusPersonality: BoardPersonality {
     public init(advertisedName: String = PegasusGATT.factoryNamePrefix) {
         self.advertisedName = advertisedName
         var occ = [Bool](repeating: false, count: 64)
-        for file in 0..<8 {
-            for rank in [0, 1, 6, 7] { occ[file * 8 + rank] = true }
-        }
+        for index in 0..<64 where [0, 1, 6, 7].contains(index % 8) { occ[index] = true }
         self.occupancy = occ
     }
 
@@ -57,7 +55,7 @@ public struct PegasusPersonality: BoardPersonality {
         switch event {
         case .squareSensed(let square, let isLift, _):
             if let idx = Self.protocolIndex(square) {
-                if let fm = Self.fileMajorIndex(square) { occupancy[fm] = !isLift }
+                if let fm = ChessBoardGeometry.boardOccupancyIndex(for: square) { occupancy[fm] = !isLift }
                 return [fieldUpdateFrame(index: idx, isLift: isLift)]
             }
             return []
@@ -174,8 +172,4 @@ public struct PegasusPersonality: BoardPersonality {
         return (7 - sq.rank) * 8 + sq.file
     }
 
-    static func fileMajorIndex(_ square: String) -> Int? {
-        guard let sq = Square(algebraic: square) else { return nil }
-        return sq.file * 8 + sq.rank
-    }
 }

@@ -145,9 +145,10 @@ public struct ChessnutMovePersonality: BoardPersonality {
             for type in order {
                 let wanted = Piece(type: type, color: color)
                 if let slot = remaining.firstIndex(where: { $0.element == wanted }) {
-                    let square = remaining.remove(at: slot).offset
+                    let square = ChessBoardGeometry.square(atFileMajor: remaining.remove(at: slot).offset)
+                        ?? Square(file: 0, rank: 0)
                     let code = codes[type]! + (color == .black ? 6 : 0)
-                    reply += [code, UInt8(square / 8 * 36), UInt8(square % 8 * 36), UInt8(max(0, min(100, batteryPercent)))]
+                    reply += [code, UInt8(square.file * 36), UInt8(square.rank * 36), UInt8(max(0, min(100, batteryPercent)))]
                 } else {
                     reply += [0, 0, 0, 0]
                 }

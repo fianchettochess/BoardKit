@@ -121,9 +121,7 @@ public struct ChessUpPersonality: BoardPersonality {
         self.advertisedName = advertisedName
         self.sessionMode = initialSessionMode
         var occ = [Bool](repeating: false, count: 64)
-        for file in 0..<8 {
-            for rank in [0, 1, 6, 7] { occ[file * 8 + rank] = true }
-        }
+        for index in 0..<64 where [0, 1, 6, 7].contains(index % 8) { occ[index] = true }
         self.occupancy = occ
     }
 
@@ -144,7 +142,7 @@ public struct ChessUpPersonality: BoardPersonality {
     public mutating func frames(for event: BoardEvent) -> [PersonalityFrame] {
         switch event {
         case .squareSensed(let square, let isLift, let piece):
-            if let fm = Self.fileMajorIndex(square) { occupancy[fm] = !isLift }
+            if let fm = ChessBoardGeometry.boardOccupancyIndex(for: square) { occupancy[fm] = !isLift }
             return squareSensedFrames(square: square, isLift: isLift, piece: piece)
 
         case .occupancySnapshot(let snapshot):
@@ -356,9 +354,8 @@ public struct ChessUpPersonality: BoardPersonality {
         var frame = [UInt8](repeating: 0, count: 73)
         frame[0] = 0x67
         for fm in 0..<64 {
-            let file  = fm / 8
-            let rank0 = fm % 8
-            let canonIdx = rank0 * 8 + file
+            guard let sq = ChessBoardGeometry.square(atFileMajor: fm) else { continue }
+            let canonIdx = sq.rank * 8 + sq.file
             frame[1 + canonIdx] = occupancy[fm] ? 0x01 : 0x40
         }
         // frame[65..72] = 0 (FEN tail: white to move, no castling/ep, 0 clocks)
@@ -399,11 +396,6 @@ public struct ChessUpPersonality: BoardPersonality {
     public var sessionModeForTesting: UInt8? { sessionMode }
 
     // MARK: - Helpers
-
-    static func fileMajorIndex(_ square: String) -> Int? {
-        guard let sq = Square(algebraic: square) else { return nil }
-        return sq.file * 8 + sq.rank
-    }
 
     /// Canonical index (rank0*8+file) → algebraic square string.
     static func canonicalIdxToAlgebraic(_ idx: Int) -> String? {

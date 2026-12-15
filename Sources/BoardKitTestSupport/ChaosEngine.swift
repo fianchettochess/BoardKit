@@ -402,7 +402,7 @@ public struct ChaosMoveContext: Sendable {
             self.rookToSquare = nil
         }
 
-        let moverColor = positionBefore.board[move.from.rank * 8 + move.from.file]?.color
+        let moverColor = positionBefore[move.from]?.color
         if let promo = move.promotion, let color = moverColor {
             self.promotedPiece = Piece(type: promo, color: color)
         } else {
@@ -416,13 +416,7 @@ public struct ChaosMoveContext: Sendable {
             .sorted()
 
         // File-major identity (a1=0…h8=63) from the rank-major Position board.
-        var identity = [Piece?](repeating: nil, count: 64)
-        for file in 0..<8 {
-            for rank in 0..<8 {
-                identity[file * 8 + rank] = positionBefore.board[rank * 8 + file]
-            }
-        }
-        self.identityBefore = identity
+        self.identityBefore = ChessBoardGeometry.fileMajorPieces(of: positionBefore)
 
         self.cleanEvents = cleanEvents.compactMap { event in
             if case .squareSensed(let square, let isLift, let piece) = event {
@@ -718,7 +712,7 @@ public struct ChaosEngine: Sendable {
                     let neighbor = Square(file: f, rank: r)
                     let algebraic = neighbor.algebraic
                     guard !effect.contains(algebraic) else { continue }
-                    guard c.identityBefore[f * 8 + r] != nil else { continue }
+                    guard c.identityBefore[ChessBoardGeometry.fileMajorIndex(neighbor)] != nil else { continue }
                     if !candidates.contains(algebraic) { candidates.append(algebraic) }
                 }
             }
@@ -731,6 +725,6 @@ public struct ChaosEngine: Sendable {
     /// empty).
     private func pieceAt(_ square: String, in c: ChaosMoveContext) -> Piece? {
         guard let sq = Square(algebraic: square) else { return nil }
-        return c.identityBefore[sq.file * 8 + sq.rank]
+        return c.identityBefore[ChessBoardGeometry.fileMajorIndex(sq)]
     }
 }

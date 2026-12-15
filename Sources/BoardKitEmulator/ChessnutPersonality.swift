@@ -80,13 +80,7 @@ public struct ChessnutPersonality: BoardPersonality {
     /// board reset returns to and every recording begins from.
     static let initialFileMajorIdentity: [Piece?] = {
         let position = Position.initial()
-        var fileMajor = [Piece?](repeating: nil, count: 64)
-        for file in 0..<8 {
-            for rank in 0..<8 {
-                fileMajor[file * 8 + rank] = position.board[rank * 8 + file]
-            }
-        }
-        return fileMajor
+        return ChessBoardGeometry.fileMajorPieces(of: position)
     }()
 
     public let advertisedName: String
@@ -291,7 +285,7 @@ public struct ChessnutPersonality: BoardPersonality {
     // MARK: - Mirror maintenance
 
     private mutating func applySensed(square: String, isLift: Bool, piece: Piece?) {
-        guard let index = Self.fileMajorIndex(square) else { return }
+        guard let index = ChessBoardGeometry.boardOccupancyIndex(for: square) else { return }
         if isLift {
             if let lifted = identity[index] {
                 airborne[square] = lifted
@@ -347,11 +341,6 @@ public struct ChessnutPersonality: BoardPersonality {
         return squares
     }
 
-    /// File-major index for an algebraic square, nil when malformed.
-    static func fileMajorIndex(_ square: String) -> Int? {
-        guard let sq = Square(algebraic: square) else { return nil }
-        return sq.file * 8 + sq.rank
-    }
 
     /// Test hook: current identity mirror (file-major).
     public var identityMirror: [Piece?] { identity }

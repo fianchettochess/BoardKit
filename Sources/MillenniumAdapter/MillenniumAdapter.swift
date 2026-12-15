@@ -133,14 +133,13 @@ func millenniumCharFromPiece(_ piece: Piece?) -> UInt8 {
 func millenniumSquareToFileMajor(_ k: Int) -> Int {
     let file   = k % 8
     let rank_0 = 7 - k / 8   // 0-indexed: 0=rank1 … 7=rank8
-    return file * 8 + rank_0
+    return ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rank_0))
 }
 
 /// Inverse: file-major index → s-frame payload index k.
 func millenniumFileMajorToK(_ fm: Int) -> Int {
-    let file   = fm / 8
-    let rank_0 = fm % 8
-    return file + (7 - rank_0) * 8
+    guard let sq = ChessBoardGeometry.square(atFileMajor: fm) else { return 0 }
+    return sq.file + (7 - sq.rank) * 8
 }
 
 // MARK: - LED helpers (internal)
@@ -209,7 +208,7 @@ func millenniumDeltaEvents(prev: [Piece?], curr: [Piece?]) -> [BoardEvent] {
     let files = Array("abcdefgh")
     for file in 0..<8 {
         for rank in 0..<8 {
-            let idx = file * 8 + rank
+            let idx = ChessBoardGeometry.fileMajorIndex(Square(file: file, rank: rank))
             guard prev[idx] != curr[idx] else { continue }
             let square = "\(files[file])\(rank + 1)"
             // An occupied square whose piece changed is both: a capture fast

@@ -53,11 +53,7 @@ public struct SquareOffPersonality: BoardPersonality {
         self.advertisedName = advertisedName
         // Standard initial position occupancy: ranks 1, 2, 7, 8 of every file.
         var occ = [Bool](repeating: false, count: 64)
-        for file in 0..<8 {
-            for rank in [0, 1, 6, 7] {
-                occ[file * 8 + rank] = true
-            }
-        }
+        for index in 0..<64 where [0, 1, 6, 7].contains(index % 8) { occ[index] = true }
         self.occupancy = occ
     }
 
@@ -79,7 +75,7 @@ public struct SquareOffPersonality: BoardPersonality {
         switch event {
         case .squareSensed(let square, let isLift, _):
             // Update the mirror, then emit the field-update frame.
-            if let index = Self.fileMajorIndex(square) {
+            if let index = ChessBoardGeometry.boardOccupancyIndex(for: square.lowercased()) {
                 occupancy[index] = !isLift
             }
             let message = SquareOffMessage(code: "0", body: square.lowercased() + (isLift ? "u" : "d"))
@@ -176,12 +172,4 @@ public struct SquareOffPersonality: BoardPersonality {
         return squares
     }
 
-    /// File-major index for an algebraic square, nil when malformed.
-    static func fileMajorIndex(_ square: String) -> Int? {
-        let chars = Array(square.lowercased())
-        guard chars.count == 2,
-              let file = "abcdefgh".firstIndex(of: chars[0])?.utf16Offset(in: "abcdefgh"),
-              let rank = chars[1].wholeNumberValue, (1...8).contains(rank) else { return nil }
-        return file * 8 + (rank - 1)
-    }
 }

@@ -206,6 +206,15 @@ public enum ChessBoardGeometry {
     // Returns nil for malformed input.
     public static func boardOccupancyIndex(for square: String) -> Int?
 
+    // File-major index of a Square: file * 8 + rank (a1=0 … h8=63).
+    public static func fileMajorIndex(_ square: Square) -> Int
+
+    // Inverse of fileMajorIndex; nil outside 0..<64.
+    public static func square(atFileMajor index: Int) -> Square?
+
+    // A Position's pieces in file-major order (Position.board is rank-major).
+    public static func fileMajorPieces(of position: Position) -> [Piece?]
+
     // Squares where board and position disagree (both file-major comparison).
     public static func mismatchedSquares(
         position: Position,
@@ -221,6 +230,12 @@ respect to UI orientation preferences.
 
 `boardOccupancyIndex` converts an algebraic square to its file-major index —
 the index scheme used by `[Bool]` occupancy arrays throughout BoardKit.
+
+`fileMajorIndex` and `square(atFileMajor:)` are the single owner of the
+`file * 8 + rank` layout and its inverse; `fileMajorPieces(of:)` returns a
+`Position`'s pieces in that order (`Position.board` itself is rank-major).
+Adapters and emulator personalities convert through these rather than doing
+the arithmetic inline.
 
 `mismatchedSquares` lists every square whose occupancy differs between the
 app's `Position` and the board's reported array, for desync display or
