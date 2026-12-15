@@ -16,9 +16,12 @@ Published tags are never moved or re-cut.
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-15
+
 Breaking: `BoardEvent.squareSensed` and `BoardCommand.indicateSquares` carry
-ChessCore `Square` values instead of algebraic `String`s. Ship as 0.21.0. See
-the migration note under Changed.
+ChessCore `Square` values instead of algebraic `String`s, and BoardKit now
+requires ChessCore 0.18 (`0.18.0 ..< 0.19.0`). See the migration note under
+Changed.
 
 ### Added
 
