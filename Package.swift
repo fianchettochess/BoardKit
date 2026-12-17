@@ -1,19 +1,16 @@
 // swift-tools-version: 6.0
 //
 // BoardKit — the board-adapter seam between physical chess boards (Square
-// Off, Chessnut Air family, DGT Pegasus, Millennium, …) and downstream session
-// shells, plus the shared board-agnostic kernels built on that seam
-// (BoardExecutionGate, OccupancyMoveInference, BoardDiffResolver,
-// BoardCorrectionPlanner, BoardSyncGate, BoardReconnectPolicy, ChessBoardGeometry).
+// Off, Chessnut Air family, DGT Pegasus, Millennium, Certabo, ChessUp) and
+// downstream session shells.
 //
 // Product design:
 //   BoardKit          — seam protocols (BoardEvent/Command/Capabilities/Adapter/
-//                       Transport) + shared board-agnostic kernels (gate, inference,
-//                       diff resolver, correction planner, geometry, reconnect policy,
-//                       sync gate).
+//                       Transport), BoardSnapshot/SnapshotTracker, and
+//                       ChessBoardGeometry.
 //   Adapter libraries — Square Off, Chessnut, DGT Pegasus, Millennium, Certabo,
 //                       and ChessUp wire codecs and BoardAdapter implementations.
-//   BoardKitTestSupport — ReplayTransport + SimulatedBoard harness.
+//   BoardKitTestSupport — ReplayTransport + SimulatedBoard + ChaosEngine harness.
 //   boardkit-emulator — macOS BLE peripheral emulator for integration testing.
 //
 // BoardKit depends on ChessCore (permissive MIT floor) and carries the same

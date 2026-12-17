@@ -371,7 +371,7 @@ private let pegasusSimpleMoves = ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6"
         }
         var after = corpusCase.positionBefore
         MoveGenerator.applyMoveUnchecked(&after, corpusCase.move)
-        let expected = BoardDiffResolver.occupancyArray(for: after)
+        let expected = ChessBoardGeometry.fileMajorOccupancy(of: after)
         let mirrored = personality.identityMirror.map { $0 != nil }
         #expect(mirrored == expected,
                 "millennium mirror drifted after \(corpusCase.uci): \(perturbation.appliedPatterns)")
@@ -528,7 +528,7 @@ func makeTestCalibration() -> CertaboCalibration {
         }
         // After all events for this move, occupancy must match the post-move position.
         let afterPos = await sim.position
-        let expectedOcc = BoardDiffResolver.occupancyArray(for: afterPos)
+        let expectedOcc = ChessBoardGeometry.fileMajorOccupancy(of: afterPos)
         if let occ = lastOccupancy {
             #expect(occ == expectedOcc, "ChessUp occupancy mismatch after \(uci)")
         } else {
@@ -553,7 +553,7 @@ func makeTestCalibration() -> CertaboCalibration {
         }
         var after = corpusCase.positionBefore
         MoveGenerator.applyMoveUnchecked(&after, corpusCase.move)
-        let expected = BoardDiffResolver.occupancyArray(for: after)
+        let expected = ChessBoardGeometry.fileMajorOccupancy(of: after)
         #expect(personality.occupancyMirror == expected,
                 "chessup occupancy mirror drifted after \(corpusCase.uci): \(perturbation.appliedPatterns)")
     }
@@ -576,7 +576,7 @@ func makeTestCalibration() -> CertaboCalibration {
         }
         var after = corpusCase.positionBefore
         MoveGenerator.applyMoveUnchecked(&after, corpusCase.move)
-        let expected = BoardDiffResolver.occupancyArray(for: after)
+        let expected = ChessBoardGeometry.fileMajorOccupancy(of: after)
         #expect(personality.occupancyMirror == expected,
                 "pegasus occupancy mirror drifted after \(corpusCase.uci): \(perturbation.appliedPatterns)")
     }
@@ -601,7 +601,7 @@ func makeTestCalibration() -> CertaboCalibration {
         }
         var after = corpusCase.positionBefore
         MoveGenerator.applyMoveUnchecked(&after, corpusCase.move)
-        let expected = BoardDiffResolver.occupancyArray(for: after)
+        let expected = ChessBoardGeometry.fileMajorOccupancy(of: after)
         let mirrored = personality.identityMirror.map { $0 != nil }
         #expect(mirrored == expected,
                 "certabo identity mirror drifted after \(corpusCase.uci): \(perturbation.appliedPatterns)")
@@ -623,7 +623,7 @@ func makeTestCalibration() -> CertaboCalibration {
         }
         var after = corpusCase.positionBefore
         MoveGenerator.applyMoveUnchecked(&after, corpusCase.move)
-        let expected = BoardDiffResolver.occupancyArray(for: after)
+        let expected = ChessBoardGeometry.fileMajorOccupancy(of: after)
         #expect(personality.occupancyMirror == expected,
                 "certabo occupancy mirror drifted after \(corpusCase.uci): \(perturbation.appliedPatterns)")
     }
@@ -649,7 +649,7 @@ func makeTestCalibration() -> CertaboCalibration {
         }
         var after = corpusCase.positionBefore
         MoveGenerator.applyMoveUnchecked(&after, corpusCase.move)
-        let expected = BoardDiffResolver.occupancyArray(for: after)
+        let expected = ChessBoardGeometry.fileMajorOccupancy(of: after)
         let mirrored = personality.identityMirror.map { $0 != nil }
         #expect(mirrored == expected,
                 "occupancy mirror drifted after \(corpusCase.uci) with \(perturbation.appliedPatterns)")

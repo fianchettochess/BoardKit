@@ -16,6 +16,25 @@ Published tags are never moved or re-cut.
 
 ## [Unreleased]
 
+## [0.22.0] — 2026-12-17
+
+Breaking: moved the 9 session-policy kernels out of `BoardKit` into `FianchettoBoards`
+(`FianchettoKit`), leaving `BoardKit` as the pure board seam, adapter codecs,
+`BoardSnapshot`/`SnapshotTracker`, `ChessBoardGeometry`, test support, and emulator
+(`Fianchetto-vqg62`).
+
+### Added
+
+- `ChessBoardGeometry.fileMajorOccupancy(of:)` returning a 64-element file-major
+  occupancy array for a `Position`.
+
+### Removed
+
+- Moved to `FianchettoBoards` (same type names, re-exported by `FianchettoKit`):
+  `BoardCorrectionPlanner`, `BoardDiffResolver`, `BoardExecutionGate`,
+  `BoardIdentityCheck`, `BoardReconnectPolicy`, `BoardSyncGate`,
+  `BoardTakebackDetector`, `OccupancyMoveInference`, and `SquareToggleMonitor`.
+
 ## [0.21.0] — 2026-12-15
 
 Breaking: `BoardEvent.squareSensed` and `BoardCommand.indicateSquares` carry

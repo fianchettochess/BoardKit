@@ -65,6 +65,11 @@ public enum ChessBoardGeometry {
         }
     }
 
+    /// `position`'s occupancy in the board's file-major order (a1=0…h8=63).
+    public static func fileMajorOccupancy(of position: Position) -> [Bool] {
+        fileMajorPieces(of: position).map { $0 != nil }
+    }
+
     /// Square names (a1..h8) whose occupancy disagrees between the expected
     /// `position` and the board's reported file-major `boardOccupancy`.
     /// Empty for a malformed snapshot.

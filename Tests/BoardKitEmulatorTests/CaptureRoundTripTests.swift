@@ -216,7 +216,7 @@ import BoardKitEmulator
         recorder.recordNotification(frame.data)
     }
 
-    var finalExpected: [Bool] = BoardDiffResolver.occupancyArray(for: Position.initial())
+    var finalExpected: [Bool] = ChessBoardGeometry.fileMajorOccupancy(of: Position.initial())
     for uci in ["e2e4", "e7e5", "g1f3"] {
         let events = try await sim.executeMove(uci: uci)
         for event in events {
@@ -224,7 +224,7 @@ import BoardKitEmulator
                 recorder.recordNotification(frame.data, elapsedMs: 500)
             }
         }
-        finalExpected = BoardDiffResolver.occupancyArray(for: await sim.position)
+        finalExpected = ChessBoardGeometry.fileMajorOccupancy(of: await sim.position)
     }
 
     let steps = try ReplayScript.parse(text: recorder.text)
